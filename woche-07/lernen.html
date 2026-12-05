@@ -91,6 +91,8 @@ button{touch-action:manipulation;cursor:pointer;user-select:none;-webkit-user-se
 .task{background:#eaf3f7;border-left:5px solid var(--blue);border-radius:10px;padding:10px 12px;margin:10px 0}
 .merke{background:#fff8e1;border-left:5px solid var(--gold);border-radius:10px;padding:10px 12px;margin:10px 0}
 .merke b:first-child{color:#7a5a00}
+.mkkopf{margin:14px 0 4px;font-size:16px;color:var(--ink)}
+.mkop{margin:12px 0 2px;font-size:14px;color:#7a5a00}
 .review{background:var(--okbg);color:var(--ok);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-weight:700;font-size:15px}
 .story{display:flex;gap:12px;align-items:flex-start;margin-bottom:8px}
 .ava{flex:0 0 54px;height:54px;border-radius:50%;background:#ffe2d6;display:grid;place-items:center;font-size:30px}
@@ -659,8 +661,38 @@ const OP=o=>`<span class="op">${o}</span>`;
 /* ---------- Zustand ---------- */
 const S0={name:'',points:0,done:{},awarded:{},solved:{},maxStep:{},stepIdx:{},hints:0,quiz:{},teacher:false,sim:{},timer:null,bossHints:{},sci:false,seen:{},
   stufe:null,help:{},ampel:{},notes:{},votes:{},shop:{},team:{},tp:{},kg:{},kette:{},plan:null,balken:null,
-  ik:{},fa:{},ikb:{},gruppe:null,ver:{},gp:{}};   // ik: Ich-kann-Ampel je Level (nur lokal) · fa: Fehleranalyse je Schritt · ver: Fehlversuche bis zur Lösung · gp: Ergebnis der Gegenprobe je Level · ikb: Handzeichen-Auswertung (Lehrkraft) · gruppe: 2 oder 3
+  ik:{},fa:{},ikb:{},gruppe:null,ver:{},gp:{},tr:{},trP:0,exit:null};   // ik: Ich-kann-Ampel je Level (nur lokal) · fa: Fehleranalyse je Schritt · ver: Fehlversuche bis zur Lösung · gp: Ergebnis der Gegenprobe je Level · ikb: Handzeichen-Auswertung (Lehrkraft) · gruppe: 2 oder 3 · tr: Trainingsraum je Verfahren · exit: Selbstkontrolle des Exit-Tickets
 let state;
+/* Freigabe für die ganze Klasse: CONFIG.freigabe={url:'../freigabe.json',etappe:N} (build_sim.py --freigabe ... --etappe N).
+   Steht in der Datei {"frei_bis": M} mit M >= N, gilt der freie Modus (FREI): alle Stationen und Schritte offen, Freigabe- und
+   Partnercodes überspringbar, „Lösung zeigen“ sofort. Das Ergebnis wird auf dem Gerät gemerkt, damit es auch offline gilt.
+   Ohne Netz, ohne Datei oder bei file:// bleibt der letzte bekannte Stand. Sagt die Datei „nicht frei“, ist der Modus wieder aus. */
+let FREI=false;
+const FREI_KEY=()=>'la-frei|'+CONFIG.key;
+function freiMerken(on){try{if(on)localStorage.setItem(FREI_KEY(),'1');else localStorage.removeItem(FREI_KEY())}catch(e){}}
+function freiGemerkt(){try{return localStorage.getItem(FREI_KEY())==='1'}catch(e){return false}}
+function freigabeLaden(){const F=CONFIG.freigabe;if(!F||!F.url||!(F.etappe>0))return;FREI=freiGemerkt();
+  if(!/^https?:$/.test(location.protocol)||typeof fetch!=='function')return;
+  fetch(F.url,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(!d)return;const on=Number(d.frei_bis)>=F.etappe;
+    if(on===FREI)return;FREI=on;freiMerken(on);
+    if(!$('#home').classList.contains('hidden'))renderHome();else if(cur)renderStep();
+    if(on)toast('🔓 Deine Lehrkraft hat dieses Lernabenteuer freigeschaltet. Alle Stationen sind offen.')}).catch(()=>{})}
+/* Fortschritt sichern: Datei mit dem Zustand (ohne Lehrkraft-Modus) und einer Prüfsumme gegen Veränderungen von Hand */
+const sichPruef=t=>code4('sicherung|'+t+'|'+CONFIG.key);
+function sicherungSpeichern(){const z=JSON.parse(JSON.stringify(state));z.teacher=false;const t=JSON.stringify(z);
+  const d={app:'lernabenteuer',key:CONFIG.key,titel:CONFIG.title,datum:new Date().toISOString().slice(0,10),stand:t,pruef:sichPruef(t)};
+  const name=('sicherung_'+CONFIG.key+'_'+(state.name||'ohne-name')).replace(/[^\w.-]+/g,'_')+'.json';
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.download=name;
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+  toast('💾 Sicherung gespeichert: '+esc(name))}
+// Ergebnis: null = ok, sonst Fehlertext
+function sicherungPruefen(txt){let d;try{d=JSON.parse(txt)}catch(e){return 'Das ist keine Sicherungsdatei.'}
+  if(!d||d.app!=='lernabenteuer'||typeof d.stand!=='string')return 'Das ist keine Sicherungsdatei.';
+  if(d.key!==CONFIG.key)return `Diese Sicherung gehört zu einem anderen Lernabenteuer${d.titel?' („'+esc(d.titel)+'“)':''}.`;
+  if(d.pruef!==sichPruef(d.stand))return 'Die Datei wurde verändert und kann nicht eingelesen werden.';
+  return null}
+function sicherungEinlesen(txt){const f=sicherungPruefen(txt);if(f)return f;const t=state.teacher;
+  state=Object.assign(JSON.parse(JSON.stringify(S0)),JSON.parse(JSON.parse(txt).stand));state.teacher=t;save();return null}
 function load(){try{const s=JSON.parse(localStorage.getItem(CONFIG.key));if(s)return Object.assign(JSON.parse(JSON.stringify(S0)),s)}catch(e){}return JSON.parse(JSON.stringify(S0))}
 function save(){try{localStorage.setItem(CONFIG.key,JSON.stringify(state))}catch(e){}}
 /* Lehrkraft-Code: pruefen (Fingerabdruck, ohne Fingerabdruck nur in Testbauten der Klartext aus CONFIG.code) und gemeinsamen Zugang nutzen */
@@ -830,10 +862,36 @@ function glossarHTML(){
   return `<dl class="gloss">${ks.map(k=>{const g=GL[k],gr=gram(g);return `<div class="ge"><dt>${g[0]}${gr?`<span class="gram">${gr}</span>`:''}</dt><dd>${g[1]}${g[2]?`<div class="gx">Beispiel: ${g[2]}</div>`:''}</dd></div>`}).join('')}</dl>`+
     (Object.keys(GL).length>ks.length?`<p class="tip">Weitere Begriffe erscheinen, sobald du sie in den Etappen kennenlernst.</p>`:'');
 }
+// Merkkästen der Etappe für den Ordner: jeder fachliche .merke-Kasten aus info-Schritten und Aufgabentexten,
+// genau wie im Abenteuer, aber nur aus Schritten, die der Schüler schon gesehen hat (Lehrkraft und Freigabe: alle).
+// Kästen zum Spiel (Sterne, Gegner-Regeln, Rollen, Freigabecodes) bleiben draußen.
+// Erzwingen: class="merke ordner", ausschließen: class="merke spiel".
+const MERKE_SPIEL=/⭐|So funktioniert|Freigabecode|Lebensbalken|Teambonus|Rückblick|\bRolle [A-C]\b|Shop|Präsentation|\bRang\b|Ränge/;
+function merkeSammeln(){
+  const out=[],gesehen=new Set();
+  homeOrder().forEach(li=>{const L=LEVELS[li];
+    if(!L||L.quiz||L.warm||L.regeln||L.praes||L.plenum||L.klasse||L.sicherheit)return;
+    const alle=state.teacher||FREI||state.done[li];
+    if(!alle&&state.stepIdx[li]==null)return;
+    const bis=alle?L.steps.length-1:Math.max(state.stepIdx[li]||0,state.maxStep[li]||0);
+    const boxes=[];
+    L.steps.forEach((S0,si)=>{if(si>bis)return;const S=variant(S0);let h='';
+      try{h=(S.type==='info'?val(S.html)||'':'')+(S.text?val(S.text):'')}catch(e){return}
+      if(!h||h.indexOf('merke')<0)return;
+      const d=document.createElement('div');d.innerHTML=h;
+      $$('.merke',d).forEach(m=>{if(m.parentElement&&m.parentElement.closest('.merke'))return;
+        const t=plain(m.innerHTML).replace(/\s+/g,' ').trim();
+        if(!t||gesehen.has(t))return;
+        if(!m.classList.contains('ordner')&&(m.classList.contains('spiel')||MERKE_SPIEL.test(t)))return;
+        gesehen.add(t);const c=m.cloneNode(true);
+        $$('input,button,select,textarea',c).forEach(x=>x.parentNode.removeChild(x));boxes.push(c.outerHTML)})});
+    if(boxes.length)out.push(`<h4 class="mkop">${L.title}</h4>`+boxes.join(''))});
+  return out.length?`<div class="mkord">${out.join('')}</div>`:'';
+}
 function openData(tab){
-  const n=Object.keys(GL).filter(k=>state.teacher||state.seen[k]!=null).length;
+  const n=Object.keys(GL).filter(k=>state.teacher||state.seen[k]!=null).length,MK=merkeSammeln();
   sheet(`<h3>📂 Daten & Begriffe</h3><div class="tabs" role="tablist"><button role="tab" data-tab="d" class="${tab!=='g'?'on':''}">📊 Daten & Formeln</button><button role="tab" data-tab="g" class="${tab==='g'?'on':''}">📘 Glossar (${n})</button></div>
-   <div id="dTab" class="${tab==='g'?'hidden':''}">${DATA()}</div><div id="gTab" class="${tab==='g'?'':'hidden'}">${glossarHTML()}</div>
+   <div id="dTab" class="${tab==='g'?'hidden':''}">${MK?`<h4 class="mkkopf">📌 Merkkästen</h4>${MK}<h4 class="mkkopf">📊 Daten</h4>`:''}${DATA()}</div><div id="gTab" class="${tab==='g'?'':'hidden'}">${glossarHTML()}</div>
    <button class="btn sec" style="width:100%;margin-top:12px" data-close>Schließen</button>`,s=>{
     $$('[data-tab]',s).forEach(b=>b.onclick=()=>{const g=b.dataset.tab==='g';$('#dTab',s).classList.toggle('hidden',g);$('#gTab',s).classList.toggle('hidden',!g);$$('[data-tab]',s).forEach(x=>x.classList.toggle('on',x===b))})});
 }
@@ -926,13 +984,29 @@ function rankName(i){if(!SACH)return RANKS[i];const k=CONFIG.kompetenz;return k&
 // Inhalte verwenden weiter die ursprünglichen Indizes: recap:[li,si] und levelOpen(n) werden umgerechnet (ORIG).
 let ORIG=[],HALTS=[],KLASSEN=[],PARTNER=[],KETTEN=[],LABOR=[],VERSUCHE=[];
 const haltCode=n=>String(1000+hashStr(CONFIG.key+'|halt|'+n)%9000);
+const exitCode=n=>String(1000+hashStr(CONFIG.key+'|exit|'+n)%9000);
+/* Exit-Ticket (EXIT={frage,minuten,aufgaben:[{text,loesung,kurz,ueben,training}]} in content.js, sonst nichts): eigene Etappe nach dem Abschlussquiz.
+   Bearbeitet wird es am Anfang der nächsten Übungsstunde: Code 1 öffnet die Aufgaben (ohne Hilfen, Antworten ins Heft),
+   Code 2 zeigt die Lösung. Danach tragen die Schüler ein, was richtig war. Das Ergebnis steht neben der Ich-kann-Ampel (Gegenprobe). */
+const hatExit=()=>typeof EXIT!=='undefined'&&!!EXIT&&!!(EXIT.aufgaben||[]).length;
+function warmHinten(){if(PRAK()||CONFIG.aufwaermen!=='hinten'||typeof AUFWAERMEN==='undefined'||!AUFWAERMEN||!AUFWAERMEN.length)return;const A=AUFWAERMEN;
+  LEVELS.push({title:'Wiederholung (freiwillig)',tag:'Wiederholung',sub:`${A.length} kurze Fragen aus den letzten Etappen`,badge:'🔁 Wiederholt',num:'🔁',icon:'🔁',short:'Wiederholung',roadH:'Zusatz',warm:true,opt:true,
+    steps:A.map((q,k)=>Object.assign({type:'mcq',title:`Wiederholung ${k+1}/${A.length}`+(q.woche!=null?(typeof q.woche==='number'?` · aus Etappe ${q.woche}`:` · ${q.woche}`):''),hints:[]},q))})}
+function exitAnhaengen(){if(!hatExit()||PRAK()||LEVELS.some(L=>L.exit))return;
+  LEVELS.push({title:'Exit-Ticket',tag:'Exit-Ticket',sub:'Am Anfang der nächsten Übungsstunde, ohne Hilfen',badge:'🎟️ Exit-Ticket',num:'🎟️',icon:'🎟️',short:'Exit-Ticket',roadH:'Üben',exit:true,
+    steps:[{type:'freigabe',code:exitCode(0),title:G('🎟️ ','')+'Exit-Ticket: Start in der Übungsstunde',
+        msg:`Das Exit-Ticket ${G('bearbeitest du','bearbeiten Sie')} am Anfang der nächsten Übungsstunde, ohne Hilfen. Es zeigt, was vom Lernen hängen geblieben ist. ${G('Leg dein Heft bereit.','Legen Sie Ihr Heft bereit.')} Die Lehrkraft nennt den <b>Freigabecode</b>.`},
+      {type:'exit',title:'Exit-Ticket: Antworten ins Heft'},
+      {type:'freigabe',code:exitCode(1),title:'Lösung freischalten',msg:`${G('Bist du','Sind Sie')} fertig? Wenn alle fertig sind, nennt die Lehrkraft den <b>Freigabecode</b> für die Lösung.`},
+      {type:'exitLsg',title:'Lösung: '+G('Was hattest du richtig?','Was hatten Sie richtig?')}]})}
+function exitAmpel(){const v=[];LEVELS.forEach(L=>{if(!ikOn(L))return;const R=state.ik[L._o]||{};(L.ichkann||[]).forEach((t,i)=>{const a=(R.n||{})[i]||(R.v||{})[i];if(a)v.push(a)})});return v}
 const kgCode=n=>String(1000+hashStr(CONFIG.key+'|klasse|'+n)%9000);
 const regelCode=()=>String(1000+hashStr(CONFIG.key+'|regeln')%9000);
 const laborCode=()=>String(1000+hashStr(CONFIG.key+'|labor')%9000);
 const versuchCode=n=>String(1000+hashStr(CONFIG.key+'|versuch|'+n)%9000);
 const praesCode=()=>String(1000+hashStr(CONFIG.key+'|praes')%9000);
 // Präsentation des Lernblatts am Ende: 15 min (ab 45 min Einheit), sonst kürzer. CONFIG.praes = {aufgaben:[…], gruppen:n} ist optional.
-const praesMin=()=>{const m=CONFIG.minuten||90;return m>=45?15:m>=30?10:5};
+const praesMin=()=>{const P=CONFIG.praes||{};if(P.minuten)return P.minuten;const m=CONFIG.minuten||90;return m>=45?15:m>=30?10:5};   // CONFIG.praes.minuten setzt die Dauer fest
 const zuhoerListe=()=>[G('Vergleiche mit deinem Lernblatt: ✓ bei gleichem Ergebnis, ? bei anderem oder Unklarem.','Vergleichen Sie mit Ihrem Lernblatt: ✓ bei gleichem Ergebnis, ? bei anderem oder Unklarem.'),
   G('Formuliert als Gruppe eine Rückfrage oder Ergänzung (eine Zeile auf dem Lernblatt).','Formulieren Sie als Gruppe eine Rückfrage oder Ergänzung (eine Zeile auf dem Lernblatt).')];
 function praesAufgaben(){const P=CONFIG.praes||{};if(P.aufgaben&&P.aufgaben.length)return P.aufgaben.map(plain);
@@ -983,6 +1057,9 @@ function versuchMsg(n){const X=VERSUCHE[n],V=X.V;
   return `<div class="gzu"><h3>${G('📵 ','')}Geräte zur Seite</h3><p>${G('Legt Tablet und Handy jetzt zur Seite und arbeitet am echten Aufbau. Tragt jeden Messwert sofort auf Seite 1 des Lernblatts ein.','Legen Sie Tablet und Handy jetzt zur Seite und arbeiten Sie am echten Aufbau. Tragen Sie jeden Messwert sofort auf Seite 1 des Lernblatts ein.')}</p>
    ${V.auftrag?`<div class="task">${val(V.auftrag)}</div>`:''}<p>Zeit: ca. <b>${V.minuten||CONFIG.versuchMinuten||15} min</b>. ${G('Wenn eure Messtabelle vollständig ist, zeigt ihr sie der Lehrkraft. Sie nennt den <b>Freigabecode</b> für die Auswertung.','Wenn die Messtabelle vollständig ist, zeigen Sie sie der Lehrkraft. Sie nennt den <b>Freigabecode</b> für die Auswertung.')}</p></div>
    <details class="given"><summary>Meine Rollenkarte</summary><div class="gb">${vKarten(V)||'Noch keine Rolle gewählt.'}</div></details>`}
+/* Zufall für Trainingsraum-Generatoren: ZZ(a,b,ohne) ganze Zahl von a bis b (ohne die Werte in ohne), ZW(liste) ein Element */
+function ZZ(a,b,ohne){const o=ohne||[];let x,k=0;do{x=a+Math.floor(Math.random()*(b-a+1));k++}while(o.includes(x)&&k<50);return x}
+function ZW(l){return l[Math.floor(Math.random()*l.length)]}
 function prepLevels(){
   LEVELS.forEach((L,i)=>{L._o=i;L.steps.forEach(S=>{if(Array.isArray(S.recap)&&LEVELS[S.recap[0]])S._rc=[LEVELS[S.recap[0]],LEVELS[S.recap[0]].steps[S.recap[1]]]})});   // Schritt als Objekt: eingefügte Schritte verschieben die Indizes
   const out=[];HALTS=[];KLASSEN=[];PARTNER=[];KETTEN=[];LABOR=[];VERSUCHE=[];MG={};
@@ -992,10 +1069,12 @@ function prepLevels(){
     steps:[{type:'info',title:'Gleich: Präsentation des Lernblatts',html:()=>praesHTML(),mount:c=>{if(state.teacher){const b=document.createElement('button');b.className='btn sec';b.style.cssText='width:100%;margin-top:8px';b.textContent='🎲 Auslosen (Beamer)';b.onclick=openLosen;c.appendChild(b)}}},
       {type:'freigabe',code:praesCode(),title:G('📵 Geräte zu','Geräte zu'),msg:`<div class="gzu"><h3>${G('📵 ','')}Geräte zu</h3><p>${G('Legt iPad, Handy und Laptop jetzt weg (Display nach unten oder Deckel zu). Nehmt Lernblatt und Stift.','Legen Sie iPad, Handy und Laptop jetzt weg (Display nach unten oder Deckel zu). Nehmen Sie Lernblatt und Stift.')}</p><p><b>Zuhör-Auftrag</b></p><ol>${zuhoerListe().map(t=>`<li>${t}</li>`).join('')}</ol><p>Wenn Präsentation und Rückfragen vorbei sind, nennt die Lehrkraft den <b>Freigabecode</b>.</p></div>`}]});
   // Spielregeln: kurze Übersicht vor dem Start, Freigabe mit Code, damit wirklich alle die Regeln kennen
-  {const L0=LEVELS[0]||{};out.push({title:'Spielregeln',tag:'Regeln',sub:G('Sterne, Hilfen, Haltepunkte, Klassenbalken','Punkte, Hilfen, Haltepunkte, Klassenbalken'),badge:'📜 Regeln gelesen',num:'📜',icon:'📜',hour:L0.hour,short:'Regeln',roadH:L0.roadH||'Start',regeln:true,
+  // CONFIG.regeln=false: ohne Spielregeln, die Klasse startet direkt mit dem Einstieg (wenn sie die Regeln aus früheren Etappen kennt)
+  if(CONFIG.regeln!==false){const L0=LEVELS[0]||{};out.push({title:'Spielregeln',tag:'Regeln',sub:G('Sterne, Hilfen, Haltepunkte, Klassenbalken','Punkte, Hilfen, Haltepunkte, Klassenbalken'),badge:'📜 Regeln gelesen',num:'📜',icon:'📜',hour:L0.hour,short:'Regeln',roadH:L0.roadH||'Start',regeln:true,
     steps:[{type:'info',title:'So läuft es: die Regeln in Kürze',html:()=>regelnHTML()}].concat(PRAK()?[]:[
       {type:'freigabe',code:regelCode(),title:'Weiter nach den Regeln',msg:'Lest die vier Regeln. Wenn alles klar ist, nennt eure Lehrkraft den <b>Freigabecode</b>.'}])})}
-  if(!PRAK()&&typeof AUFWAERMEN!=='undefined'&&AUFWAERMEN&&AUFWAERMEN.length){const A=AUFWAERMEN,L0=LEVELS[0];
+  // CONFIG.aufwaermen='hinten': das Aufwärmen steht nicht vor dem Einstieg, sondern als freiwillige Wiederholung nach dem Quiz (warmHinten)
+  if(!PRAK()&&CONFIG.aufwaermen!=='hinten'&&typeof AUFWAERMEN!=='undefined'&&AUFWAERMEN&&AUFWAERMEN.length){const A=AUFWAERMEN,L0=LEVELS[0];
     out.push({title:'Aufwärmen',tag:'Wiederholung',sub:`${A.length} kurze Fragen aus den letzten Wochen`,badge:'🔥 Aufgewärmt',num:'🔥',icon:'🔥',hour:L0.hour,short:'Aufwärmen',roadH:L0.roadH||'Start',warm:true,
       steps:A.map((q,k)=>Object.assign({type:'mcq',title:`Aufwärmen ${k+1}/${A.length}`+(q.woche!=null?(typeof q.woche==='number'?` · aus Woche ${q.woche}`:` · ${q.woche}`):''),hints:[]},q,
         k===0&&!q.text?{text:'Drei kurze Fragen aus den letzten Wochen zum Warmwerden. Du kannst das Aufwärmen auch auslassen und gleich mit dem Einstieg anfangen.'}:{}))})}
@@ -1076,7 +1155,7 @@ const ni=i=>ORIG.length&&ORIG[i]!=null?ORIG[i]:i;   // ursprünglicher Index →
 let cur=null,ctx=null,timers=[];
 function clearTimers(){timers.forEach(t=>clearInterval(t));timers=[]}
 // isOpen: aktuelle Indizes (Engine). levelOpen: ursprüngliche Indizes aus content.js (z. B. levelOpen(4) in DATA()).
-function isOpen(i){if(state.teacher||i===0)return true;
+function isOpen(i){if(state.teacher||FREI||i===0)return true;
   if(FREE()){const L=LEVELS[i];
     if(L.mod){if(!state.done[einIdx()]||modMissing(L.mod).length)return false;const ml=modLevels(L.mod),k=ml.indexOf(i);return k===0||!!state.done[ml[k-1]]}
     let j=i-1;while(j>=0&&LEVELS[j].warm)j--;if(j<0)return true;
@@ -1084,7 +1163,7 @@ function isOpen(i){if(state.teacher||i===0)return true;
     return !!state.done[j]}
   let j=i-1;while(j>=0&&LEVELS[j].warm)j--;return j<0||!!state.done[j]}
 function levelOpen(i){return isOpen(ni(i))}
-function reach(li){const L=LEVELS[li];return (state.done[li]||state.teacher)?L.steps.length-1:Math.min(state.maxStep[li]||0,L.steps.length-1)}
+function reach(li){const L=LEVELS[li];return (state.done[li]||state.teacher||FREI)?L.steps.length-1:Math.min(state.maxStep[li]||0,L.steps.length-1)}
 function updPts(){$('#tPts').textContent='⭐ '+state.points}
 function show(id){['home','level','certView'].forEach(x=>$('#'+x).classList.toggle('hidden',x!==id));$('#foot').classList.toggle('hidden',id!=='level');$('#bHome').classList.toggle('hidden',id==='home')}
 function nextOpen(){if(FREE()){const n=homeOrder().find(i=>!state.done[i]&&isOpen(i));return n==null?(LEVELS.some((l,i)=>!state.done[i])?homeOrder().find(i=>!state.done[i]):-1):n}return LEVELS.findIndex((l,i)=>!state.done[i])}
@@ -1208,7 +1287,7 @@ function openLevel(i,si){cur={li:i,si:si!=null?si:(state.done[i]?0:Math.min(stat
 function goStep(si){if(si<0||si>=LEVELS[cur.li].steps.length)return;cur.si=si;renderStep()}
 // Gegner (nicht das Finale): Nach der Einführung wählen die Schüler selbst, welche Aufgabe sie zuerst angreifen.
 const bossFree=li=>{const L=LEVELS[li];return !!(L&&L.boss&&!L.final)};
-const bossOpen=li=>(state.maxStep[li]||0)>=1||!!state.done[li]||state.teacher;
+const bossOpen=li=>(state.maxStep[li]||0)>=1||!!state.done[li]||state.teacher||FREI;
 const bossTodo=li=>LEVELS[li].steps.map((S,i)=>S.type!=='info'&&!S.knobel&&!S.bonus&&!state.solved[li+'-'+i]?i:-1).filter(i=>i>=0);
 function renderDots(){
   const L=LEVELS[cur.li],r=bossFree(cur.li)&&bossOpen(cur.li)?L.steps.length-1:reach(cur.li);
@@ -1264,7 +1343,8 @@ function renderStep(){
   {const pl=planLeiste(cur.li);if(pl){box.insertAdjacentHTML('beforeend',pl);bindLeiste(box)}}
   if(L.boss)box.appendChild(bossBar(L,cur.li,!(cur.si===0&&S.type==='info')));
   if(L.klasse&&S.kr!=null)box.appendChild(kgBanner(L));
-  const next=$('#bNext');next.disabled=!was;next.textContent=cur.si===L.steps.length-1?(L.boss?G('Gegner besiegen ⚔️','Prüfauftrag abschließen'):'Abschließen 🏁'):'Weiter ▶';
+  const next=$('#bNext');next.disabled=!was&&!FREI;   // freier Modus: weiter auch ohne Lösen und ohne Freigabecode
+  next.textContent=cur.si===L.steps.length-1?(L.boss?G('Gegner besiegen ⚔️','Prüfauftrag abschließen'):'Abschließen 🏁'):'Weiter ▶';
   const back=$('#bBack');back.disabled=cur.si===0;back.classList.toggle('hidden',!!L.quiz&&cur.si>0);
   $('#bHint').classList.toggle('hidden',!ctx.plan.length);$('#bHint').textContent=hintLabel();
   const card=document.createElement('div');card.className='card';box.appendChild(card);
@@ -1298,7 +1378,7 @@ function renderStep(){
 }
 function updReveal(){
   if(!ctx.reveal||ctx.solved||$('#revBtn'))return;
-  const n=ctx.plan.length,need=stufe()==='p'?3:2;if(!(ctx.attempts>=need||(n&&ctx.hint>=n)))return;
+  const n=ctx.plan.length,need=stufe()==='p'?3:2;if(!(FREI||ctx.attempts>=need||(n&&ctx.hint>=n)))return;
   const b=document.createElement('button');b.id='revBtn';b.className='btn sec small revealbtn';b.textContent=ctx.S.twin?'👁 Lösung zeigen (danach kommt eine Zwillingsaufgabe)':'👁 Lösung zeigen (dann 0 Punkte für diese Aufgabe)';
   b.onclick=()=>{ctx.revealed=true;ctx.reveal();b.remove();const d=document.createElement('div');d.className='hintbox';d.innerHTML=ctx.S.twin?'👁 <b>So sieht die Lösung aus.</b> Lies sie genau. Darunter wartet eine Zwillingsaufgabe: gleicher Weg, andere Werte. Die löst du jetzt selbst.':'👁 <b>So sieht die Lösung aus.</b> Lies sie genau – mit ◀ kannst du die Aufgabe später nochmal selbst lösen.';$('#hintArea').appendChild(d);if(ctx.S.twin)fehlerGate(showTwin);else offerFehler(true)};
   $('#hintArea').appendChild(b);
@@ -1330,8 +1410,8 @@ function fehlerGate(go){const ha=$('#hintArea');if(!faOk()||ctx.fa||!ha){go();re
 function faSumme(){const n={};Object.values(state.fa||{}).forEach(x=>{const id=FA_ALT[x]||x;n[id]=(n[id]||0)+1});return FEHLERTYPEN().filter(f=>n[f.id]).map(f=>({f,n:n[f.id]})).sort((a,b)=>b.n-a.n)}
 
 /* ---------- Rollen in der Zusammenarbeit: Leiste über jeder Aufgabe ---------- */
-const NOROLE=['messung','vrolle','info','ampel','naechster','freigabe','plenum','kette','plan','vote','rolle','kahoot','quizEnd'];
-const workLevel=L=>!(L.warm||L.regeln||L.praes||L.plenum||L.ki!=null||L.quiz||L.partner||L.versuch||L.sicherheit)&&LEVELS.indexOf(L)!==einIdx();   // L.klasse am Level ist die Angabe, die eingefügte Etappe hat ki
+const NOROLE=['exit','exitLsg','training','messung','vrolle','info','ampel','naechster','freigabe','plenum','kette','plan','vote','rolle','kahoot','quizEnd'];
+const workLevel=L=>!(L.exit||L.opt||L.training||L.warm||L.regeln||L.praes||L.plenum||L.ki!=null||L.quiz||L.partner||L.versuch||L.sicherheit)&&LEVELS.indexOf(L)!==einIdx();   // L.klasse am Level ist die Angabe, die eingefügte Etappe hat ki
 // Rotationszähler: wie viele Arbeits-Etappen (Level, Gegner, Finale) vor dieser liegen
 function rolRot(li){return LEVELS.slice(0,li).filter(workLevel).length}
 function rolBelegung(li,si){const L=LEVELS[li],k=L.steps.slice(0,si).filter(x=>!NOROLE.includes(x.type)).length,r=rolRot(li);
@@ -1398,20 +1478,23 @@ function blattAbschnitt(L,phase){const A=blattSec(L),ik=A.filter(ikOn);if(!A.len
   return A[A.length-1]===L?pre+`Merkkasten ergänzen${ik.length?', Ich-kann-Ampel „nachher“ ankreuzen':''}</div>`:''}
 function finishLevel(){
   const i=cur.li,L=LEVELS[i],first=!state.done[i],r0=rankIdx(),pv=planHaken();
-  state.done[i]=true;let lines=[];
+  // Freier Modus: Wer Aufgaben übersprungen hat, bekommt weder Haken noch Sterne für die Etappe. Beides kommt, sobald alle Aufgaben gelöst sind.
+  const offenFrei=FREI&&L.steps.some((S,si)=>!S.bonus&&!S.knobel&&!['info','freigabe','rolle','ampel'].includes(S.type)&&!state.solved[i+'-'+si]);
+  if(!offenFrei)state.done[i]=true;let lines=[];
   const PB=planB(),pNeu=planSteht()?planHaken().map((v,k)=>v&&!pv[k]?k:-1).filter(k=>k>=0):[];
-  if(first&&!L.regeln&&!L.praes){let b=L.warm||L.plenum?10:20;lines.push(`Etappe geschafft: <b>+${b} ⭐</b>`);
+  if(first&&offenFrei)lines.push('Freier Modus: Haken und Sterne für diese Etappe gibt es, wenn alle Aufgaben gelöst sind.');
+  if(first&&!offenFrei&&!L.regeln&&!L.praes){let b=L.warm||L.plenum?10:20;lines.push(`Etappe geschafft: <b>+${b} ⭐</b>`);
     if(L.boss){b+=30;lines.push(G('Gegner überzeugt','Prüfauftrag erledigt')+': <b>+30 ⭐</b>');}
     if(L.partner){const T=state.team[L._o]||{},tb=teamBonus(i);if(T.solo)lines.push('Allein gelöst (Solo-Freigabe): kein Teambonus');else{b+=tb;lines.push(`Teambonus${tb<15?' (nach Fehlversuchen)':''}: <b>+${tb} ⭐</b>`)}}
     state.points+=b;updPts()}
   state.stepIdx[i]=0;save();confetti();
-  const r1=rankIdx(),ub=uebenFor(L);let last=i===LEVELS.length-1,nxI=i+1,toHome=false;
+  const r1=rankIdx(),ub=uebenFor(L);let last=i===LEVELS.length-1||(!L.exit&&!L.opt&&LEVELS.slice(i+1).every(X=>X.exit||X.opt)),nxI=i+1,toHome=false;
   if(FREE()){const O=homeOrder(),c=O.slice(O.indexOf(i)+1).concat(O).find(j=>j!==i&&!state.done[j]&&isOpen(j));
     if(c!=null){nxI=c;last=false}else if(LEVELS.every((l,j)=>state.done[j]))last=true;else{last=false;toHome=true}}
   const nx=LEVELS[nxI];
   sheet(`<div class="win"><div class="big">${L.boss?L.boss.ava:L.badge.split(' ')[0]}</div>
-   <h3 style="margin:10px 0 4px">${L.boss?L.boss.win:L.title+' – geschafft!'}</h3>
-   <p>Neues Abzeichen: <b>${L.badge}</b>${lines.length?'<br>'+lines.join('<br>'):''}</p>
+   <h3 style="margin:10px 0 4px">${offenFrei?L.title+': durchgesehen':L.boss?L.boss.win:L.title+' – geschafft!'}</h3>
+   <p>${offenFrei?lines.join('<br>'):`Neues Abzeichen: <b>${L.badge}</b>${lines.length?'<br>'+lines.join('<br>'):''}`}</p>
    ${(()=>{const nw=Object.keys(state.seen).filter(k=>state.seen[k]===i&&GL[k]);return nw.length?`<div class="newterms"><b>🆕 Neu gelernt:</b> ${nw.map(k=>GL[k][0]).join(' · ')}<br><small>Alle Begriffe findest du im 📂 unter „Glossar“.</small></div>`:''})()}
    ${pNeu.map(k=>{const x=PB.S.schritte[k];return `<div class="newterms plan"><b>${G('🧭 ','')}Plan-Schritt ${k+1} geschafft:</b> ${kCap(x.t)}${x.fach?`<br>Im Level heißt das: <b>${x.fach}</b>`:''}</div>`}).join('')}
    ${ikOn(L)?'':blattAbschnitt(L,'nach')}
@@ -1506,6 +1589,11 @@ function openSettings(){
   <div class="toggle"><span>${G('👥 ','')}Wir arbeiten</span><span class="rsel"><button class="chip ${gruppe()===2?'sel':''}" data-sg="2">zu zweit</button><button class="chip ${gruppe()===3?'sel':''}" data-sg="3">zu dritt</button></span></div>
   <div class="toggle"><span>⏱ Countdown im Abschlussquiz</span><button id="sTim" class="${timerOn()?'':'off'}">${timerOn()?'AN':'AUS'}</button></div>
   <div class="toggle"><span>Ruhige Ansicht<br><small class="tip">weniger Leisten über der Aufgabe, keine Animationen. Gilt für alle Lernabenteuer auf diesem Gerät.</small></span><button id="sRuh" class="${ruhig()?'':'off'}">${ruhig()?'AN':'AUS'}</button></div>
+  <hr style="margin:18px 0;border:0;border-top:1px solid var(--line)"><b>💾 Fortschritt sichern</b>
+  <p class="tip" style="margin:4px 0 8px">Speichert deinen Fortschritt als Datei auf dem Gerät. Geht er verloren (neues Gerät, Browser gelöscht), liest du die Datei hier wieder ein.</p>
+  <button class="btn sec" style="width:100%" id="sBak">💾 Sicherung speichern</button>
+  <button class="btn sec" style="width:100%;margin-top:8px" id="sRes">📂 Sicherung einlesen</button><input type="file" id="sResF" accept=".json,application/json" hidden><div id="sResM" class="tip"></div>
+  ${FREI?'<p class="tip" style="margin:10px 0 0">🔓 Freigeschaltet: Alle Stationen und Schritte sind offen.</p>':''}
   <hr style="margin:18px 0;border:0;border-top:1px solid var(--line)"><b>Für Lehrkräfte</b>
   <p class="tip" style="margin:4px 0 8px">Code eingeben: schaltet alle Etappen frei und zeigt die Lösungsübersicht. Er gilt danach für alle Lernabenteuer auf diesem Gerät.</p>
   <div style="display:flex;gap:8px"><input class="name" id="sPin" placeholder="Code" autocomplete="off"><button class="btn blue" id="sUnl">OK</button></div><div id="sMsg" class="tip"></div>
@@ -1521,6 +1609,13 @@ function openSettings(){
    <button class="btn sec small" style="width:100%;margin-top:6px" id="sCC">Prüfcode berechnen</button><div id="sCR" class="tip"></div></div>`:''}
   <hr style="margin:18px 0;border:0;border-top:1px solid var(--line)">
   <button class="btn sec" style="width:100%" id="sReset">🗑️ Fortschritt löschen</button><button class="btn sec" style="width:100%;margin-top:8px" data-close>Schließen</button>`,(s,close)=>{
+   $('#sBak',s).onclick=sicherungSpeichern;
+   $('#sRes',s).onclick=()=>$('#sResF',s).click();
+   $('#sResF',s).onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();
+     r.onload=()=>{const txt=String(r.result),m=$('#sResM',s),fe=sicherungPruefen(txt);if(fe){m.innerHTML='❌ '+fe;return}
+       const d=JSON.parse(txt),z=JSON.parse(d.stand);m.innerHTML=`Sicherung vom ${esc(d.datum||'?')}${z.name?' von '+esc(z.name):''}, ${Object.keys(z.done||{}).length} Etappen, ${Number(z.points)||0} Punkte. Der jetzige Stand wird ersetzt. <button class="btn blue small" id="sResOk">Einlesen</button>`;
+       $('#sResOk',s).onclick=()=>{sicherungEinlesen(txt);close();renderHome();toast('📂 Sicherung eingelesen.')}};
+     r.readAsText(f);e.target.value=''};
    $('#sSave',s).onclick=()=>{state.name=$('#sName',s).value.trim();save();close();renderHome()};
    $$('[data-sg]',s).forEach(b=>b.onclick=()=>{state.gruppe=+b.dataset.sg;save();$$('[data-sg]',s).forEach(x=>x.classList.toggle('sel',x===b))});
    $('#sStu',s).onclick=()=>{close();pickStufe(()=>{renderHome();openSettings()})};
@@ -1659,7 +1754,7 @@ function balkenState(){if(!state.balken||!Array.isArray(state.balken.e))state.ba
 // Erreichbare Sterne einer Etappe beim ersten Versuch, so wie solved() und finishLevel() sie vergeben (ohne Bonus, Knobel, Zwilling und Quiz):
 // Aufgabe 10, beim Gegner 15, Notiz am Haltepunkt und „Mein nächster Schritt“ 5, Abstimmung vorher 5 und nachher 10,
 // Etappe 20 (Aufwärmen und Haltepunkt 10), Sieg über einen Gegner +30, Teambonus +15. Die eingefügte Klassen-Gegner-Etappe zählt mit.
-function etappeMax(L){if(L.regeln||L.praes||L.quiz)return 0;
+function etappeMax(L){if(L.regeln||L.praes||L.quiz||L.exit||L.opt||L.training)return 0;
   const a=L.steps.reduce((s,S)=>{if(S.bonus||S.knobel||['info','freigabe','rolle','ampel'].includes(S.type))return s;
     if(S.type==='plenum'||S.type==='naechster')return s+5;if(S.type==='vote')return s+(S.phase==='nach'?10:5);return s+(L.boss?15:10)},0);
   return a+(L.warm||L.plenum?10:20)+(L.boss?30:0)+(L.partner?15:0)}
@@ -1784,6 +1879,9 @@ function solText(S){
      case 'akte':return t+(S.q?plain(S.q)+' → '+A(plain(S.o.find(o=>o.ok).t)):'Experiment-Akte (lesen)');
      case 'plenum':{const H=HALTS[S.hi].H;return t+'Offene Frage: '+plain(H.frage)+' · Impulse: '+A((H.impulse||[]).map(plain).join(' / '))}
      case 'freigabe':return t+'Freigabecode '+A(S.code||HALTS[S.hi].code);
+     case 'exit':return t+'<ol>'+EXIT.aufgaben.map(x=>`<li>${plain(val(x.text))} → ${A(plain(val(x.loesung)))}</li>`).join('')+'</ol>';
+     case 'exitLsg':return t+'Selbstkontrolle (richtig, teilweise, falsch), individuell';
+     case 'training':return t+'Trainingsraum mit Zufallsaufgaben: '+A((S.verfahren||[]).map(v=>v.name).join(' · '));
      case 'kette':return t+'Plan: '+A(S.schritte.map((x,k)=>(k+1)+'. '+plain(x.t)+(x.fach?' ('+plain(x.fach)+')':'')).join(' → ')+' → '+plain(S.ziel));
      case 'plan':return t+'individuelle Reihenfolge; Voraussetzungen: '+A((CONFIG.modules||[]).map(m=>m.name+((m.needs||[]).length?' nach '+m.needs.map(n=>modInfo(n).name).join(', '):' frei')).join(' · '));
      case 'rolle':return t+'Gruppengröße, Rolle (A, B, zu dritt auch C) und Teamnummer wählen; Solo-Freigabe mit dem Lehrkraft-Code';
@@ -2021,6 +2119,52 @@ const W={
     state.plan=order.slice();save();fb.className='fb ok';fb.innerHTML=`✅ Dein Plan steht: ${order.map((id,k)=>`${k+1}. ${modInfo(id).name}`).join(' → ')}${S.okfb?'<br>'+S.okfb:''}`;b.disabled=true;api.solved()};
   draw();api.setAuto(()=>{order=planAuto();draw();b.click()});
  },
+ // Exit-Ticket: Aufgaben ohne Hilfen und ohne Rückmeldung, Antworten ins Heft
+ exit:(c,S,api)=>{const A=EXIT.aufgaben;
+  c.insertAdjacentHTML('beforeend',`<div class="merke"><b>${G('✏️ ','')}So geht's:</b> ${G('Schreib','Schreiben Sie')} die Antworten ins Heft, mit Rechnung oder einem Satz, wie in der Klausur. ${G('Leg','Legen Sie')} Hilfen, Rechner und Lernblatt weg. ${G('Du hast','Sie haben')} etwa ${EXIT.minuten||7} Minuten.</div>
+   <ol class="exitl">${A.map(x=>`<li><p class="auftrag">${val(x.text)}</p></li>`).join('')}</ol>`);
+  solved(true);ctx.auto=()=>{}},
+ // Lösung des Exit-Tickets: je Aufgabe richtig, teilweise oder falsch, danach Hinweise fürs Üben und Gegenprobe zur Ampel
+ exitLsg:(c,S,api)=>{const A=EXIT.aufgaben,E=state.exit||{w:{}},W3={r:'✅ richtig',t:'🟡 teilweise',f:'❌ falsch'};
+  c.insertAdjacentHTML('beforeend',`<p>${G('Vergleiche','Vergleichen Sie')} jede Antwort im Heft mit der Lösung. ${G('Sei','Seien Sie')} ehrlich: Das Ergebnis ${G('siehst nur du','sehen nur Sie')}.</p>
+   <ol class="exitl">${A.map((x,i)=>`<li><p class="auftrag">${val(x.text)}</p><div class="hintbox"><b>Lösung:</b> ${val(x.loesung)}</div><div class="dbtns" data-i="${i}">${Object.keys(W3).map(k=>`<button data-w="${k}" class="${E.w[i]===k?'ok':''}">${W3[k]}</button>`).join('')}</div></li>`).join('')}</ol><div class="fb" id="exitFb"></div>`);
+  const fb=$('#exitFb',c);
+  const fertig=()=>{if(A.some((x,i)=>!E.w[i]))return;state.exit=E;save();
+    const r=A.filter((x,i)=>E.w[i]==='r').length,amp=exitAmpel(),g=amp.length?amp.filter(a=>a==='g').length/amp.length:0,quote=r/A.length;
+    const offen=A.filter((x,i)=>E.w[i]!=='r');
+    const tipp=offen.map(x=>`<li>${x.kurz?val(x.kurz)+': ':''}${[x.ueben?'Üben ('+x.ueben+')':'',x.training?'Trainingsraum „'+x.training+'“':''].filter(Boolean).join(' oder ')||'Lösung genau lesen und die Aufgabe noch einmal rechnen'}</li>`).join('');
+    fb.className='fb ok';fb.innerHTML=`<b>${r} von ${A.length} richtig.</b> ${G('Zeig','Zeigen Sie')} das gleich per Handzeichen.`+
+      (offen.length?`<div class="newterms ueb"><b>📝 Damit ${G('übst du','üben Sie')} jetzt zuerst:</b><ul style="margin:4px 0 0">${tipp}</ul></div>`:`<div class="newterms ueb"><b>💪 Alles richtig.</b> Im Üben ${G('kannst du','können Sie')} gleich AFB III, Bonus oder den Trainingsraum wählen.</div>`)+
+      (amp.length?(g>=.5&&quote<.67?`<p class="abgl warn">${G('⚠️ ','')}<b>Gegenprobe:</b> ${G('Deine','Ihre')} Ich-kann-Ampel war überwiegend grün, im Exit-Ticket ${G('hattest du','hatten Sie')} weniger als zwei Drittel richtig. Das ist nach ein paar Tagen normal. Genau dafür ist das Üben da.</p>`
+        :g<.5&&quote>=.67?`<p class="abgl gut">${G('💡 ','')}<b>Gegenprobe:</b> Das Exit-Ticket lief besser als ${G('deine','Ihre')} Ampel. ${G('Du kannst','Sie können')} mehr, als ${G('du denkst','Sie denken')}.</p>`
+        :`<p class="abgl gut"><b>Gegenprobe:</b> Ampel und Exit-Ticket passen zusammen.</p>`):'');
+    if(!ctx.solved)solved(false,5*r)};
+  $$('.dbtns',c).forEach(d=>d.addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const i=+d.dataset.i;E.w[i]=b.dataset.w;
+    $$('[data-w]',d).forEach(x=>x.classList.toggle('ok',x===b));fertig()}));
+  if(A.every((x,i)=>E.w[i]))fertig();
+  ctx.auto=()=>{A.forEach((x,i)=>{const b=$(`.dbtns[data-i="${i}"] [data-w="r"]`,c);b&&b.click()})}},
+ // Trainingsraum: Zufallsaufgaben je Verfahren (verfahren:[{id,name,gen}], gen() liefert einen Schritt vom Typ calc, mcq, decide oder cloze).
+ // Freiwillig: Weiter ist sofort frei. „Verfahren sitzt“ nach ziel (Standard 3) Aufgaben in Folge beim ersten Versuch ohne „Lösung zeigen“.
+ training:(c,S,api)=>{const V=S.verfahren||[],ZIEL=S.ziel||3;if(!state.tr)state.tr={};const T=state.tr,st=id=>T[id]||(T[id]={n:0,ok:0,serie:0,sitzt:0});
+  $('#bNext').disabled=false;state.solved[ctx.key]=1;state.maxStep[cur.li]=Math.max(state.maxStep[cur.li]||0,cur.si+1);save();
+  let wahl=null;const kopf=document.createElement('div'),feld=document.createElement('div');c.appendChild(kopf);c.appendChild(feld);
+  const zeigKopf=()=>{const n=V.reduce((a,v)=>a+st(v.id).n,0);
+    kopf.innerHTML=`<div class="merke"><b>${G('🏋️ ','')}Trainingsraum:</b> Aufgaben mit immer neuen Zahlen. Wenn ${G('du','Sie')} ${ZIEL} Aufgaben eines Verfahrens nacheinander beim ersten Versuch ${G('löst','lösen')}, sitzt das Verfahren. Das ist freiwillig. ${G('Du kannst','Sie können')} jederzeit auf „Weiter“ tippen.<br><b>Aufgaben gerechnet: ${n}</b></div>
+     <div class="wahlb trw"><button class="chip ${wahl==null?'sel':''}" data-v="">🔀 Gemischt</button>${V.map(v=>{const s=st(v.id);return `<button class="chip ${wahl===v.id?'sel':''}" data-v="${v.id}">${s.sitzt?'✅ ':''}${v.name} <small>${s.sitzt?'sitzt':s.serie+'/'+ZIEL}</small></button>`}).join('')}</div>`;
+    $$('[data-v]',kopf).forEach(b=>b.onclick=()=>{wahl=b.dataset.v||null;neu()})};
+  const neu=()=>{let pool=wahl?V.filter(v=>v.id===wahl):V.filter(v=>!st(v.id).sitzt);if(!pool.length)pool=V;const v=ZW(pool),s=st(v.id),X=v.gen();
+    let fehl=0,zeig=false,fertig=false,rev=null;feld.innerHTML='';zeigKopf();
+    const card=document.createElement('div');card.className='card twin';card.innerHTML=`<div class="kicker">${G('🏋️ ','')}${v.name}</div>${X.title?`<h3>${X.title}</h3>`:''}${X.text?`<p class="auftrag">${val(X.text)}</p>`:''}${X.pre?X.pre():''}`;feld.appendChild(card);
+    const nb=()=>{const b=addCheckBtn(card,'Nächste Aufgabe ▶','sec');b.onclick=neu};
+    const a2={card,solved:()=>{if(fertig)return;fertig=true;s.n++;
+        if(!zeig&&!fehl){s.ok++;s.serie++;if((state.trP||0)<30){state.trP=(state.trP||0)+2;state.points+=2;updPts();floatPts('+2')}}else s.serie=0;
+        if(s.serie>=ZIEL&&!s.sitzt){s.sitzt=1;toast(`${G('✅ ','')}<b>${v.name}</b>: Verfahren sitzt!`)}
+        save();zeigKopf();const r=$('.trrev',card);if(r)r.remove();nb()},
+      wrong:()=>{fehl++;if(fehl>=2&&rev&&!$('.trrev',card)){const b=addCheckBtn(card,'👁 Lösung zeigen (zählt nicht für die Serie)','sec trrev');b.onclick=()=>{zeig=true;b.remove();rev()}}},
+      setAuto:f=>{rev=f}};
+    const a0=ctx.auto;W[X.type](card,X,a2);if(!rev&&ctx.auto!==a0)rev=ctx.auto;
+    ctx.auto=()=>{if(!fertig&&rev)rev()}};
+  neu()},
  freigabe:(c,S,api)=>{const B={code:S.code||HALTS[S.hi].code},halt=S.hi!=null&&S.kn==null&&S.kg==null&&!S.code?S.hi:null;
   c.insertAdjacentHTML('beforeend',`<p>${val(S.msg)||'Wartet, bis ihr die Frage im Plenum besprochen habt. Danach nennt eure Lehrkraft den <b>Freigabecode</b>.'}</p>${state.teacher?`<p class="tip">Lehrkraft-Modus: Der Code ist <b>${B.code}</b>.</p>`:''}`);
   const row=document.createElement('div');row.className='crow';row.innerHTML='<span>Freigabecode:</span><input inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Freigabecode">';c.appendChild(row);
@@ -2285,9 +2429,9 @@ function buildQuizLevel(){
    .concat([{type:'quizEnd'}]);
 }
 function start(){
-  if(typeof QUIZ==='undefined')window.QUIZ=[];state=load();if(CONFIG.codeHash)state.teacher=lkAngemeldet();SACH=CONFIG.stil==='sachlich';document.title=CONFIG.title;prepLevels();if(!PRAK())buildQuizLevel();calcInit();setBodyCls();sachInit();
+  if(typeof QUIZ==='undefined')window.QUIZ=[];state=load();if(CONFIG.codeHash)state.teacher=lkAngemeldet();freigabeLaden();SACH=CONFIG.stil==='sachlich';document.title=CONFIG.title;prepLevels();if(!PRAK())buildQuizLevel();warmHinten();exitAnhaengen();calcInit();setBodyCls();sachInit();
   $('#bNext').onclick=()=>{const L=LEVELS[cur.li];if(cur.si<L.steps.length-1){cur.si++;renderStep();return}
-    if(bossFree(cur.li)&&!state.teacher){const td=bossTodo(cur.li);if(td.length){toast(`Noch offen: ${td.map(i=>plain(L.steps[i].title||'Aufgabe')).join(', ')}`);goStep(td[0]);return}}
+    if(bossFree(cur.li)&&!state.teacher&&!FREI){const td=bossTodo(cur.li);if(td.length){toast(`Noch offen: ${td.map(i=>plain(L.steps[i].title||'Aufgabe')).join(', ')}`);goStep(td[0]);return}}
     finishLevel()};
   $('#bBack').onclick=()=>{if(cur&&cur.si>0)goStep(cur.si-1)};
   $('#bHint').onclick=showHint;
@@ -2297,7 +2441,7 @@ function start(){
 /* =================== ENDE ENGINE =================== */
 
 window.FEHLERARTEN=[{"id": "lesen", "t": "Aufgabe falsch gelesen", "e": "👀", "tip": "Lies die Aufgabe noch einmal langsam: Was ist gegeben, was ist gesucht, in welcher Einheit?"}, {"id": "verfahren", "t": "Formel oder Verfahren falsch", "e": "📐", "tip": "Vergleiche deine Formel mit „Daten & Formeln“ im 📂 und mit dem Wortspeicher. Welche Größe gehört wohin?"}, {"id": "rechnen", "t": "Rechenfehler", "e": "🧮", "tip": "Rechne Schritt für Schritt mit dem Rechner nach. Achte auf Vorzeichen, Klammern und das Komma."}, {"id": "deuten", "t": "Begriff unklar", "e": "📘", "tip": "Tippe den Begriff an oder öffne das Glossar im 📂. Erkläre ihn dann deinem Partner in einem Satz."}];
-/* ==== INHALT START: Wasserweg und Echos trennen (13NF, Etappe 7, 90 min) ==== */
+/* ==== INHALT START: Wasserweg und Echos trennen (13NF, Etappe 7, 45 min Lernen Do 10.12., danach 90 min Üben Mo 14.12.) ==== */
 const CONFIG={
   title:'Tauchtechnik: Echos im Wasserbad',
   org:'Prüflabor Nordkamp · Wasserbad',
@@ -2306,20 +2450,27 @@ const CONFIG={
   person:{name:'Jana',role:'Prüftechnik, Wasserbad',ava:'👩‍🔬'},
   defaultName:'Prüfteam', startEmoji:'🌊🔊', nameQuestion:'Du übernimmst heute mit Malik das Wasserbad im Prüflabor Nordkamp. Wie heißt du?',
   certTitle:'Prüfausweis Wasserbad', certSub:'Wasserweg und Echos trennen · Laborkarte LK-W7', certButton:'Meinen Prüfausweis zeigen',
-  nextTime:'In der nächsten Etappe planst du die Reihenfolge der Echos im Wasserbad. 🌊',
-  minuten:90,
-  key:'sim-tauchtechnik-13nf-w07-v1', code:'TAUCH13NF',
+  nextTime:'In der nächsten Etappe läuft der Schall schräg: Du lernst den Winkelprüfkopf kennen. 📐',
+  minuten:45,
+  regeln:false, aufwaermen:'hinten', praes:{minuten:5,aufgaben:['die Laborkarte LK-W7 mit der Regel zum Verschiebetest']},   // schneller Start: direkt mit dem Einstieg, Kontextteil kurz
+  kuerzung:[{stufe:3,was:'Quiz auf 3 Fragen, davon 2 Transferfragen (unter der Tabelle mit 6 Fragen). Das Exit-Ticket fragt den Kern am Anfang des Übens ab: Laufzeit, Dicke aus dem Echoabstand, Verschiebetest.'},
+            {stufe:4,was:'Lernabschnitt 1: Auswahl „Was stört im Wasserbad?“ und Auswahl „Eine Geschwindigkeit für alles?“ als Bonus. Die Störungen kommen im Gegner (warmes Wasser) und auf der Laborkarte wieder.'},
+            {stufe:4,was:'Lernabschnitt 2: Zuordnung „Welcher Peak ist was?“ an SP-20 als Bonus. Das Zuordnen üben alle in der Partneraufgabe.'},
+            {stufe:5,was:'Zwei Gegner zu einem zusammengelegt (Tabelle 45 min). Als Bonus mit verschoben: AL-25 berechnen, Rundgang am Wasserbad, Wasserabstand aus dem A-Bild, „Peaks deuten“. Bonus wie bisher: Toms Abkürzung, Transfer Vorlauf aus Kunststoff.'},
+            {stufe:6,was:'Kein eigenes Finale (45 min): Die Laborkarte ist die letzte Gegner-Aufgabe, als Lückentext mit Dokument. Der eigene Satz zum Verschiebetest und die Checkliste entfallen, die Regel zum Verschiebetest steht als Lücke auf der Karte.'},
+            {stufe:7,was:'Level 1 „Zwei Wege im Wasserbad“ und Level 2 „Zeit in zwei Teilen“ zu einem Level zusammengelegt. Partneraufgabe mit einem Team-Schritt statt zwei: Zuordnen und Dicke in einer gemeinsamen Aufgabe. Kein Haltepunkt (Tabelle 45 min).'}],
+  key:'sim-tauchtechnik-13nf-w07-v2', code:'TAUCH13NF',
   board:{wer:'Das Prüfteam der Spätschicht (eure Klasse): Wir übernehmen das Wasserbad im Prüflabor Nordkamp.',
          ziel:'Eine Laborkarte „Echos im Wasserbad zuordnen“, mit der jede Schicht die Peaks auf dem Bildschirm sicher erkennt.',
          wie:'Wege im Wasserbad zeichnen → Zeiten für beide Wege ausrechnen → Prüfkopf hochfahren, Echos beobachten → Dicke aus dem Abstand ausrechnen → Laborkarte schreiben.'},
-  karte:{vorlage:'labor',symbole:{0:'💬',1:'🌊',2:'⏱️',3:'🧐',4:'↕️',5:'🤝',6:'🤨',7:'📋',8:'🎯'}},
-  ziele:[{t:'den Weg des Schalls im Wasserbad in den Teil im Wasser und den Teil in der Probe aufteilen, die Zeit für jeden Teil ausrechnen und Störungen nennen.',level:[1,2]},
-         {t:'durch Verschieben des Prüfkopfs erkennen, welches Echo zum Wasser und welches zur Probe gehört.',level:[4,5]},
-         {t:'aus dem Abstand zweier Echos die Dicke der Probe ausrechnen.',level:[4,5,6]}],
-  ws:{fach:'Physiktechnik 13NF',untertitel:'Wasserweg und Echos trennen',dauer:'2 Lernstunden à 45 min',fusszeile:'Laborkarte LK-W7 · Wasserweg und Echos trennen'},
-  rankText:{1:'<br>Du darfst Messungen im Wasserbad allein vorbereiten.',2:'<br>Du wertest A-Bilder für andere Schichten aus.',3:'<br>Du übergibst die Laborkarte an die nächste Schicht.'}
+  karte:{vorlage:'labor',symbole:{0:'💬',1:'🌊',2:'↕️',3:'🤝',4:'📋',5:'🏋️',6:'🎯'}},
+  ziele:[{t:'den Weg im Wasserbad in Wasserweg und Materialweg aufteilen, beide Zeiten ausrechnen und Störungen nennen.',level:[1,4]},
+         {t:'durch Verschieben des Prüfkopfs erkennen, welches Echo zum Wasser und welches zur Probe gehört.',level:[2,3]},
+         {t:'aus dem Abstand zweier Echos die Dicke der Probe ausrechnen.',level:[2,3,4]}],
+  ws:{fach:'Physiktechnik 13NF',untertitel:'Wasserweg und Echos trennen',dauer:'1 Lernstunde (45 min)',fusszeile:'Laborkarte LK-W7 · Wasserweg und Echos trennen'},
+  rankText:{1:'<br>Du wertest A-Bilder aus dem Wasserbad aus und übergibst die Laborkarte an die nächste Schicht.'}
 };
-const RANKS=['Praktikant','Prüfassistent','Prüftechniker','Schichtleitung'];
+const RANKS=['Praktikant','Prüftechniker'];
 
 /* ---------- Daten ---------- */
 const TW_CW=1480;                                   // Schallgeschwindigkeit in Wasser bei etwa 20 °C, m/s
@@ -2333,12 +2484,11 @@ const TW_G2={oe:48.65,rw:52.45};                     // Gegner 2: Aluminium s = 
 
 const GL={
   tauchtechnik:['Tauchtechnik','Prüfkopf und Probe liegen im Wasserbad. Der Prüfkopf berührt die Probe nicht, der Schall läuft zuerst durch das Wasser.',null,{art:'die',pl:'die Tauchtechniken'}],
-  koppelmedium:['Koppelmedium','Der Stoff zwischen Prüfkopf und Probe, der den Schall ohne Luftspalt weiterleitet. Im Wasserbad ist das Wasser selbst dieser Stoff.',null,{art:'das',pl:'die Koppelmedien'}],
+  koppelmedium:['Koppelmedium','Der Stoff zwischen Prüfkopf und Probe, der den Schall ohne Luftspalt weiterleitet. Im Wasserbad ist das Wasser selbst dieser Stoff. In Etappe 5 hieß es Koppelmittel.',null,{art:'das',pl:'die Koppelmedien'}],
   vorlaufstrecke:['Vorlaufstrecke','Der Weg des Schalls vor der Probe, hier durch das Wasser. Er schiebt alle Echos der Probe auf dem Bildschirm nach rechts.',null,{art:'die',pl:'die Vorlaufstrecken'}],
   wasserabstand:['Wasserabstand s','Der Abstand vom Prüfkopf bis zur Oberseite der Probe. Der Schall läuft ihn hin und zurück, also den Weg 2s.',null,{sg:'der Wasserabstand',pl:'die Wasserabstände'}],
   materialweg:['Materialweg','Der Weg des Schalls in der Probe. Bis zum Rückwandecho läuft er die Dicke d hin und zurück, also 2d.',null,{art:'der',pl:'die Materialwege'}],
   oberflaechenecho:['Oberflächenecho','Das Echo von der Oberseite der Probe. Es kommt nach der Zeit 2s : c<sub>W</sub> zurück.','Je höher der Prüfkopf steht, desto später erscheint es.',{art:'das',pl:'die Oberflächenechos'}],
-  nasszone:['Nasszone','Der Bereich am Becken, der nass werden kann. Netzteil und Verstärker stehen außerhalb.',null,{art:'die',pl:'die Nasszonen'}],
   laufzeitanteil:['Laufzeitanteil','Der Teil der Laufzeit, der zu einem Weg gehört. Wasseranteil 2s : c<sub>W</sub>, Materialanteil 2d : c<sub>M</sub>.','40,5 µs im Wasser plus 6,76 µs im Stahl ergeben 47,3 µs.',{art:'der',pl:'die Laufzeitanteile'}],
   verschiebetest:['Verschiebetest','Du fährst den Prüfkopf etwas höher oder tiefer und beobachtest die Peaks. Ein Abstand, der wächst, gehört zum Wasser, ein Abstand, der gleich bleibt, zur Probe.',null,{art:'der',pl:'die Verschiebetests'}]
 };
@@ -2374,8 +2524,8 @@ function TW_COMIC(){const b=(e,t)=>`<div style="background:#fff;border:2px solid
   <div class="fig">${TW_ABILD(TW_PEAKS(30,20,TW_ST),{h:260})}</div><p class="tip" style="margin:4px 0 0">Bild 2: der Bildschirm, so wie die Frühschicht ihn verlassen hat.</p>`}
 function DATA(){return `<h4 style="margin:4px 0">Schallgeschwindigkeiten</h4><table class="tb"><tr><td>Wasser (etwa 20 °C)</td><td class="n">${K('c_W=1480\\,\\text{m/s}')}</td></tr><tr><td>Stahl</td><td class="n">5920 m/s</td></tr><tr><td>Aluminium</td><td class="n">6320 m/s</td></tr><tr><td>Kunststoffplatte</td><td class="n">2700 m/s</td></tr></table>
  <p class="tip">Stahlplatte SP-20: Dicke ${K('d=20{,}0\\,\\text{mm}')}, Prüfkopf ${K('30{,}0\\,\\text{mm}')} über der Probe. ${K('1\\,\\mu\\text{s}=10^{-6}\\,\\text{s}')}, ${K('1\\,\\text{mm}=10^{-3}\\,\\text{m}')}</p>
- ${levelOpen(2)?`<h4 style="margin:12px 0 4px">Laufzeiten im Wasserbad</h4>${TW_FORM1()}`:''}
- ${levelOpen(4)?`<h4 style="margin:12px 0 4px">Dicke aus dem Abstand</h4>${TW_FORM2()}`:''}
+ ${levelOpen(1)?`<h4 style="margin:12px 0 4px">Laufzeiten im Wasserbad</h4>${TW_FORM1()}`:''}
+ ${levelOpen(2)?`<h4 style="margin:12px 0 4px">Dicke aus dem Abstand</h4>${TW_FORM2()}`:''}
  <details class="given"><summary>💬 Comic nochmal ansehen</summary><div class="gb">${TW_COMIC()}</div></details>`}
 const BOSS1={name:'Herr Okafor',role:'Qualitätssicherung',ava:'🧐'};
 const BOSS2={name:'Frau Brandes',role:'Laborleitung',ava:'🤨'};
@@ -2399,7 +2549,7 @@ function TW_simVerschieben(c,api){
     if(s>=35)seen.hoch=1;if(s<=28)seen.tief=1;ck.set(0,!!seen.hoch);ck.set(1,!!seen.tief);
     if(seen.hoch&&seen.tief&&!q2.dataset.on){q2.dataset.on=1;q2._m=mcqW(q2,{q:'Vergleiche die Tabelle. Was bleibt beim Verschieben gleich?',o:[
       {t:'Die Abstände P2 → P3 und P3 → P4. Nur P1 → P2 ändert sich.',ok:1,fb:'Genau. Der Abstand P1 → P2 wächst mit dem Wasserweg. Die Abstände dahinter hängen nur von der Probe ab.'},
-      {t:'Der Abstand P1 → P2. Nur die Abstände dahinter ändern sich.',fb:'Schau in die Tabelle: P1 → P2 ist von 40,54 µs auf einen anderen Wert gesprungen. Die hinteren Abstände bleiben bei 6,76 µs.'},
+      {t:'Der Abstand P1 → P2. Nur die Abstände dahinter ändern sich.',fb:'Schau in die Tabelle: P1 → P2 hat sich geändert. Die hinteren Abstände bleiben bei 6,76 µs.'},
       {t:'Alle Zeiten bleiben gleich, nur die Höhe der Peaks ändert sich.',fb:'Die Peaks P2 bis P4 wandern sichtbar. Ihre Zeiten ändern sich, nur ihre Abstände untereinander nicht.'},
       {t:'Nichts bleibt gleich, jeder Abstand wächst mit dem Weg im Wasser.',fb:'Nur der Weg im Wasser wird länger. Der Weg in der Stahlplatte bleibt 2 · 20 mm, also bleibt auch sein Abstand gleich.'}]},api.solved,api.wrong)}};
   const ctl=ctlRow({label:'Abstand Prüfkopf bis Probe',min:26,max:40,step:1,val:s,fmtV:v=>`${v} mm`,onChange:v=>{s=v;draw()}});
@@ -2407,31 +2557,33 @@ function TW_simVerschieben(c,api){
   api.setAuto(()=>{ctl.set(36);ctl.set(27);if(q2._m)q2._m._auto()});
 }
 
-/* ---------- Laborkarte (Finale) ---------- */
+/* ---------- Laborkarte (letzte Gegner-Aufgabe) ---------- */
 function TW_doc(){return `<div class="doc"><div class="stamp">LK-W7</div><h4>Laborkarte LK-W7: Echos im Wasserbad zuordnen</h4>
 <div class="fig" style="max-width:360px">${TW_BAD({labels:true})}</div><dl>
 <dt>Wege</dt><dd>Wasserweg ${K('2s')} (Prüfkopf bis Oberseite und zurück), Materialweg ${K('2d')} (durch die Probe und zurück). Getrennt rechnen.</dd>
 <dt>Oberflächenecho</dt><dd>${K('t_{OE}=\\dfrac{2s}{c_W}')}, mit ${K('c_W=1480\\,\\text{m/s}')}</dd>
 <dt>Rückwandecho</dt><dd>${K('t_{RW}=\\dfrac{2s}{c_W}+\\dfrac{2d}{c_M}')}. Abstand zum Oberflächenecho: ${K('\\dfrac{2d}{c_M}')}</dd>
 <dt>Beispiel SP-20</dt><dd>${K('s=30{,}0\\,\\text{mm}')}, Stahl ${K('d=20{,}0\\,\\text{mm}')}: ${TW_US(TW_tW(30),1)} + ${TW_US(TW_tM(20,TW_ST))} = ${TW_US(TW_tW(30)+TW_tM(20,TW_ST),1)}</dd>
-<dt>Verschiebetest</dt><dd>${esc(state.sim.test||'—')}</dd>
-<dt>Vor der Messung</dt><dd>Luftblasen entfernen, Prüfkopf senkrecht ausrichten, Wassertemperatur notieren, Elektronik außerhalb der Nasszone.</dd>
+<dt>Verschiebetest</dt><dd>Prüfkopf einige Millimeter höher fahren. Das Oberflächenecho wandert mit dem Wasserweg. Der Abstand zum Rückwandecho bleibt gleich, er gehört zur Probe.</dd>
+<dt>Dicke</dt><dd>${K('d=\\dfrac{c_M\\cdot(t_{RW}-t_{OE})}{2}')}, nie mit ${K('t_{RW}')} allein</dd>
+<dt>Vor der Messung</dt><dd>Luftblasen entfernen, Prüfkopf senkrecht ausrichten, Wassertemperatur notieren (${K('c_W')} hängt von ihr ab).</dd>
 <dt>Erstellt von</dt><dd>${nm()}, Prüfteam Spätschicht, ${new Date().toLocaleDateString('de-DE')}</dd></dl></div>`}
 function TW_docText(){return ['Laborkarte LK-W7: Echos im Wasserbad zuordnen','',
 'Wege: Wasserweg 2s (Prüfkopf bis Oberseite und zurück), Materialweg 2d (durch die Probe und zurück). Getrennt rechnen.',
 'Oberflächenecho: t_OE = 2s/c_W mit c_W = 1480 m/s.','Rückwandecho: t_RW = 2s/c_W + 2d/c_M. Abstand zum Oberflächenecho: 2d/c_M.',
-'Beispiel SP-20: s = 30,0 mm, Stahl d = 20,0 mm: 40,5 µs + 6,76 µs = 47,3 µs.','Verschiebetest: '+(state.sim.test||'—'),
-'Vor der Messung: Luftblasen entfernen, Prüfkopf senkrecht ausrichten, Wassertemperatur notieren, Elektronik außerhalb der Nasszone.','Erstellt von: '+(state.name||CONFIG.defaultName)].join('\n')}
+'Beispiel SP-20: s = 30,0 mm, Stahl d = 20,0 mm: 40,5 µs + 6,76 µs = 47,3 µs.','Verschiebetest: Prüfkopf einige Millimeter höher fahren. Das Oberflächenecho wandert mit dem Wasserweg. Der Abstand zum Rückwandecho bleibt gleich, er gehört zur Probe.',
+'Dicke: d = c_M · (t_RW − t_OE) : 2, nie mit t_RW allein.',
+'Vor der Messung: Luftblasen entfernen, Prüfkopf senkrecht ausrichten, Wassertemperatur notieren (c_W hängt von ihr ab).','Erstellt von: '+(state.name||CONFIG.defaultName)].join('\n')}
 
 /* ---------- Aufwärmen (Karten des Lerncoachs aus Etappe 5 und 6) ---------- */
 const AUFWAERMEN=[
  {woche:6,q:'Warum fällt eine konstante Vorlaufzeit heraus, wenn du den Abstand zweier Rückwandechos nutzt?',o:[
-   {t:'Sie steckt in beiden Echozeiten gleich und fällt beim Abstand weg.',ok:1,fb:'Genau. Ziehst du zwei Zeiten voneinander ab, verschwindet alles, was in beiden gleich ist.'},
+   {t:'Sie steckt in beiden Echozeiten gleich.',ok:1,fb:'Genau. Ziehst du zwei Zeiten voneinander ab, verschwindet alles, was in beiden gleich ist.'},
    {t:'Weil die Elektronik sie bei jeder Zeit von selbst abzieht.',fb:'Das Gerät zieht nichts ab. Die Vorlaufzeit fällt erst weg, wenn du zwei Zeiten voneinander abziehst.'},
    {t:'Weil sie nur beim ersten Echo auftritt, nicht beim zweiten.',fb:'Jedes Echo läuft durch denselben Vorlauf. Er steckt in jeder Echozeit.'},
    {t:'Weil der Schall in der Probe schneller läuft als davor.',fb:'Die Geschwindigkeit erklärt nicht, warum eine feste Zeit wegfällt.'}]},
  {woche:5,q:'Warum brauchst du zwischen Prüfkopf und Stahl ein Koppelmittel?',o:[
-   {t:'Es verdrängt die Luft, an der fast der ganze Schall zurückkommt.',ok:1,fb:'Richtig. An einem Luftspalt wird mehr als 99,9 % reflektiert. Ohne Koppelmittel kommt kaum Schall in den Stahl.'},
+   {t:'Es verdrängt die Luft, die den Schall zurückwirft.',ok:1,fb:'Richtig. Ein Luftspalt wirft mehr als 99,9 % des Schalls zurück. Ohne Koppelmittel kommt kaum Schall in den Stahl.'},
    {t:'Es macht den Schall im Stahl schneller und die Echos höher.',fb:'Die Schallgeschwindigkeit im Stahl hängt vom Stahl ab, nicht vom Koppelmittel.'},
    {t:'Es schützt nur den Prüfkopf, für den Schall ist es egal.',fb:'Für den Schall ist es entscheidend: Luft wirft fast alles zurück.'},
    {t:'Es hält den Prüfkopf kühl, damit die Laufzeit gleich bleibt.',fb:'Es geht um die Luft zwischen Prüfkopf und Stahl, nicht um Wärme.'}]},
@@ -2452,8 +2604,70 @@ const TW_PRODUKT=()=>SKIZZE.blatt(`<text x="36" y="16" font-size="7" font-weight
   <path d="M74 44h12M76 44V30M81 44V36M85 44V40" stroke-width="1.4"/><path d="M76 26h8" stroke="#c2410c" stroke-width="1.4"/>
   <text x="36" y="58" font-size="6" fill="#132033" stroke="none">t = … + …</text>`,{zeilen:2,aria:'Laborkarte mit Skizze, Formelzeile und Bildschirm'});
 
+/* ---------- Trainingsraum: Zufallsaufgaben je Verfahren (Generatoren, geprüft in test_sim.js) ---------- */
+const TR_R=(x,n)=>Math.round(x*Math.pow(10,n))/Math.pow(10,n);
+// Fallen nur behalten, wenn sie sich deutlich vom Ergebnis unterscheiden
+const TR_F=(ans,tol,L)=>L.filter(t=>Number.isFinite(t[0])&&Math.abs(t[0]-ans)>Math.max(tol*3,.05));
+const TR_MAT=[['Stahl',5920],['Aluminium',6320],['Kunststoff',2700]];
+const TR_us=v=>fmt(v,2)+' µs';
+const TR_VERFAHREN=[
+ {id:'laufzeit',name:'Laufzeit im Wasserbad',gen:()=>{
+   const [m,c]=ZW(TR_MAT),s=ZZ(20,45),d=ZW([8,10,12,15,18,20,24,25,30]),w=TW_tW(s),x=TW_tM(d,c),W=TR_R(w,2),X=TR_R(x,2),R=TR_R(w+x,2);
+   return {type:'calc',text:`Eine Platte aus ${m} (c_M = ${c} m/s) liegt im Wasserbad (c_W = 1480 m/s). Die Dicke ist d = ${d} mm. Der Prüfkopf steht s = ${s} mm über der Platte. ${OP('Berechne')} zuerst den Wasseranteil 2s : c_W. ${OP('Berechne')} dann den Materialanteil 2d : c_M. ${OP('Berechne')} zuletzt die Zeit t_RW des ersten Rückwandechos. Gib alle Zeiten in µs auf zwei Nachkommastellen an.`,rows:[
+     {pre:'Wasseranteil:',ans:W,tol:.03,u:'µs',traps:TR_F(W,.03,[[TR_R(w/2,2),'Faktor 2 vergessen: Der Schall läuft den Wasserabstand hin und zurück.'],[TR_R(2*s/1000/c*1e6,2),`Du hast mit c_M gerechnet. Im Wasser gilt c_W = 1480 m/s.`],[TR_R(w/1000,4),'Das ist die Zeit in ms. Gib sie in µs an.']])},
+     {pre:'Materialanteil:',ans:X,tol:.03,u:'µs',traps:TR_F(X,.03,[[TR_R(x/2,2),'Faktor 2 vergessen: Auch in der Platte läuft der Schall hin und zurück.'],[TR_R(TW_tW(d),2),`Du hast mit c_W gerechnet. In ${m} gilt c_M = ${c} m/s.`]])},
+     {pre:'t_RW =',ans:R,tol:.04,u:'µs',traps:TR_F(R,.04,[[W,'Das ist nur das Oberflächenecho. Der Materialanteil fehlt noch.'],[TR_R(2*(s+d)/1000/c*1e6,2),'Du hast den ganzen Weg mit c_M gerechnet. Im Wasser ist der Schall viel langsamer.'],[TR_R((w+x)/2,2),'Faktor 2 vergessen.']])}]}}},
+ {id:'dicke',name:'Dicke aus dem Echoabstand',gen:()=>{
+   const [m,c]=ZW(TR_MAT),s=ZZ(20,45),d=ZW([6,8,10,12,15,18,20,22,25,30]),oe=TR_R(TW_tW(s),2),dt=TR_R(TW_tM(d,c),2),rw=TR_R(oe+dt,2),D=TR_R(c*dt/2000,1);
+   return {type:'calc',text:`Im A-Bild einer Platte aus ${m} (c_M = ${c} m/s) liegt das Oberflächenecho bei ${TR_us(oe)}. Das erste Rückwandecho liegt bei ${TR_us(rw)}. ${OP('Berechne')} zuerst den Abstand Δt der beiden Echos. ${OP('Berechne')} dann die Dicke d der Platte in mm mit d = c_M · Δt : 2. Runde auf eine Nachkommastelle.`,rows:[
+     {pre:'Δt =',ans:dt,tol:.01,u:'µs',traps:TR_F(dt,.01,[[rw,'Das ist die ganze Zeit bis zum Rückwandecho. Ziehe das Oberflächenecho ab.'],[TR_R(rw+oe,2),'Abstand heißt abziehen, nicht addieren.']])},
+     {pre:'d =',ans:D,tol:.1,u:'mm',traps:TR_F(D,.1,[[TR_R(c*dt/1000,1),'Faktor 2 vergessen: Δt enthält den Weg hin und zurück.'],[TR_R(c*rw/2000,1),'Du hast mit t_RW gerechnet. Darin steckt auch der Wasserweg.'],[TR_R(1480*dt/2000,1),`Du hast mit c_W gerechnet. In der Platte gilt c_M = ${c} m/s.`],[TR_R(c*dt/4000,1),'Du hast zweimal durch 2 geteilt. Einmal reicht.']])}]}}},
+ {id:'zuordnen',name:'Echos beim Verschiebetest zuordnen',gen:()=>{
+   const [m,c]=ZW(TR_MAT),s=ZZ(22,40),ds=ZW([3,4,5,6]),d=ZW([10,12,15,18,20,25]),art=ZZ(0,3);
+   if(art<2){const k=ZW([2.5,3,4]),w1=TW_tW(s),w2=TW_tW(s+ds),x=TW_tM(d,c),Z=[[0,k,w1,w1+x,w1+2*x],[0,k,w2,w2+x,w2+2*x]];
+     const tab=`<table class="tb"><tr><th>Peak</th>${Z[0].map((v,i)=>`<th class="n">P${i+1}</th>`).join('')}</tr>${Z.map((z,j)=>`<tr><td>Stellung ${j+1}</td>${z.map(v=>`<td class="n">${fmt(v,2)}</td>`).join('')}</tr>`).join('')}</table><p class="tip">Zeiten in µs. In Stellung 2 steht der Prüfkopf ${ds} mm höher.</p>`;
+     const FB=[`P2 bleibt in beiden Stellungen bei ${fmt(k,2)} µs. Ohne Weg durchs Wasser kommt er vom Prüfkopf oder von der Elektronik.`,`P3 wandert um ${fmt(w2-w1,2)} µs mit dem Wasserweg. Er ist das erste Echo, das wandert: das Oberflächenecho.`,`P4 bleibt immer ${fmt(x,2)} µs hinter P3. Er kommt aus der Platte: das erste Rückwandecho.`,`P5 bleibt immer ${fmt(x,2)} µs hinter P4: das zweite Rückwandecho.`];
+     const q=art===0?'das Oberflächenecho':'das erste Rückwandecho',ok=art===0?1:2;
+     return {type:'mcq',q:`Eine Platte aus ${m} liegt im Wasserbad. ${tab}${OP('Entscheide')}, welcher Peak ${q} ist.`,o:['P2','P3','P4','P5'].map((t,i)=>i===ok?{t,ok:1,fb:'Richtig. '+FB[i]}:{t,fb:FB[i]})}}
+   const v=TW_tW(ds),vx=TW_tM(ds,c);
+   if(art===2&&(TR_us(v/2)===TR_us(vx)))return TR_VERFAHREN[2].gen();
+   if(art===2)return {type:'mcq',q:`Eine Platte aus ${m} (c_M = ${c} m/s) liegt im Wasserbad (c_W = 1480 m/s). Du fährst den Prüfkopf ${ds} mm höher. ${OP('Berechne')}, um wie viel das Oberflächenecho auf dem Bildschirm nach rechts wandert.`,o:[
+     {t:TR_us(v),ok:1,fb:`Richtig: 2 · ${ds} mm : 1480 m/s ≈ ${TR_us(v)}. Der Wasserweg wird hin und zurück länger.`},
+     {t:TR_us(v/2),fb:'Faktor 2 vergessen: Der zusätzliche Wasserweg wird hin und zurück durchlaufen.'},
+     {t:TR_us(vx),fb:`Du hast mit c_M gerechnet. Der zusätzliche Weg liegt im Wasser, dort gilt c_W = 1480 m/s.`},
+     {t:'0,00 µs',fb:'Das Oberflächenecho wandert mit dem Wasserweg. Stehen bleibt nur das Sendesignal.'}]};
+   const x=TW_tM(d,c),O=[
+     {t:TR_us(x),ok:1,fb:'Richtig. Der Abstand gehört zum Materialweg 2d : c_M. Beim Verschieben ändert sich nur der Wasserweg.'},
+     {t:TR_us(x+v),fb:'Der zusätzliche Wasserweg steckt in beiden Echozeiten. Beim Abstand fällt er weg.'},
+     {t:TR_us(x/2),fb:'Der Abstand wird nicht kleiner. Beide Echos wandern gleich weit nach rechts.'},
+     {t:TR_us(v),fb:'Das ist die Verschiebung beider Echos. Ihr Abstand bleibt gleich.'}];
+   if(new Set(O.map(o=>o.t)).size<4)return TR_VERFAHREN[2].gen();
+   return {type:'mcq',q:`Bei einer Platte aus ${m} liegen Oberflächenecho und erstes Rückwandecho ${TR_us(x)} auseinander. Du fährst den Prüfkopf ${ds} mm höher. ${OP('Entscheide')}, wie groß der Abstand der beiden Echos danach ist.`,o:O}}},
+ {id:'rueckwand',name:'Schallgeschwindigkeit und Dicke aus Rückwandechos (Etappe 6)',gen:()=>{
+   const [m,c]=ZW(TR_MAT),d=ZW([10,12,15,18,20,24,25,30,40]),dt=TR_R(TW_tM(d,c),2);
+   if(ZZ(0,1)){const C=Math.round(2*d/1000/(dt*1e-6));
+     return {type:'calc',text:`Eine Platte ist ${d} mm dick. Zwei aufeinanderfolgende Rückwandechos liegen ${TR_us(dt)} auseinander. ${OP('Berechne')} die Schallgeschwindigkeit c = 2d : Δt in m/s. Runde auf ganze m/s.`,rows:[
+       {pre:'c =',ans:C,tol:15,u:'m/s',traps:TR_F(C,15,[[Math.round(C/2),'Faktor 2 vergessen: Zwischen zwei Rückwandechos läuft der Schall die Dicke hin und zurück.'],[Math.round(C*2),'Du hast zweimal mit 2 malgenommen. 2d reicht.'],[TR_R(C/1000,2),'Einheiten prüfen: Rechne mm in m und µs in s um.']])}]}}
+   const D=TR_R(c*dt/2000,1);
+   return {type:'calc',text:`In ${m} (c = ${c} m/s) liegen zwei aufeinanderfolgende Rückwandechos ${TR_us(dt)} auseinander. ${OP('Berechne')} die Dicke d der Platte in mm mit d = c · Δt : 2. Runde auf eine Nachkommastelle.`,rows:[
+     {pre:'d =',ans:D,tol:.1,u:'mm',traps:TR_F(D,.1,[[TR_R(c*dt/1000,1),'Faktor 2 vergessen: Zwischen zwei Rückwandechos läuft der Schall hin und zurück.'],[TR_R(c*dt/4000,1),'Du hast zweimal durch 2 geteilt. Einmal reicht.'],[TR_R(D*1e6,0),'µs nicht umgerechnet: 1 µs = 10⁻⁶ s.']])}]}}}
+];
+
+/* ---------- Exit-Ticket: am Anfang des Übens (Mo 14.12.), ohne Hilfen, Antworten ins Heft ---------- */
+const EXIT={frage:'Was wandert auf dem Bildschirm, wenn du den Prüfkopf höher fährst? Welchen Abstand nimmst du für die Dicke, und warum?',minuten:7,aufgaben:[
+ {kurz:'Laufzeit im Wasserbad',ueben:'Aufgabe e',training:'Laufzeit im Wasserbad',
+  text:`Eine Kunststoffplatte (c_M = 2700 m/s) ist 12,0 mm dick. Sie liegt 35,0 mm unter dem Prüfkopf im Wasser (c_W = 1480 m/s). ${OP('Berechne')}, wann das Oberflächenecho und wann das erste Rückwandecho erscheinen. Schreibe die Rechnung auf. Gib beide Zeiten in µs auf eine Nachkommastelle an.`,
+  loesung:'Oberflächenecho: 2 · 0,0350 m : 1480 m/s ≈ 47,3 µs. Materialanteil: 2 · 0,0120 m : 2700 m/s ≈ 8,9 µs. Rückwandecho: 47,3 µs + 8,9 µs ≈ 56,2 µs.'},
+ {kurz:'Dicke aus dem Echoabstand',ueben:'Aufgabe d und g',training:'Dicke aus dem Echoabstand',
+  text:`Im A-Bild einer Aluminiumplatte (c_M = 6320 m/s) liegt das Oberflächenecho bei 40,0 µs. Das erste Rückwandecho liegt bei 45,5 µs. ${OP('Berechne')} die Dicke der Platte in mm. Schreibe die Rechnung auf. Runde auf eine Nachkommastelle.`,
+  loesung:'Δt = 45,5 µs − 40,0 µs = 5,5 µs. d = 6320 m/s · 5,5 · 10⁻⁶ s : 2 ≈ 0,0174 m = 17,4 mm.'},
+ {kurz:'Verschiebetest',ueben:'Aufgabe b',training:'Echos beim Verschiebetest zuordnen',
+  text:`Du fährst den Prüfkopf 6,0 mm höher. ${OP('Berechne')}, um wie viele µs das Oberflächenecho nach rechts wandert. Runde auf eine Nachkommastelle. ${OP('Gib an')}, ob sich der Abstand zum ersten Rückwandecho ändert. ${OP('Begründe')} das in einem Satz.`,
+  loesung:'2 · 0,0060 m : 1480 m/s ≈ 8,1 µs. Der Abstand bleibt gleich, weil er nur vom Materialweg 2d und von c_M abhängt. Beim Verschieben ändert sich nur der Wasserweg.'}
+]};
+
 /* ---------- Etappen ---------- */
-const H1='Stunde 1 · 45 min',H2='Stunde 2 · 45 min';
+const H1='Stunde 1 · 45 min';
 const LEVELS=[
 /* ===== 0 Einstieg ===== */
 {title:'Einstieg: Vier Peaks ohne Namen',tag:'Einstieg',sub:'Wer sind wir? Was ist das Ziel? Wie erreichen wir es?',badge:'🧭 Auftrag geklärt',num:'💬',hour:H1,short:'Einstieg',steps:[
@@ -2463,65 +2677,48 @@ const LEVELS=[
  {type:'kette',title:'Frage 3: Wie erreichen wir das Ziel?',
   ziel:'Die Laborkarte für das Wasserbad schreiben',bild:()=>TW_PRODUKT(),
   schritte:[{t:'Wege im Wasserbad zeichnen',fig:TW_K1,fach:'Vorlaufstrecke',level:1},
-            {t:'Zeiten für beide Wege ausrechnen',fig:TW_K2,fach:'Laufzeitanteile',level:[2,3]},
-            {t:'Prüfkopf hochfahren, Echos beobachten',fig:TW_K3,fach:'Verschiebetest',level:4},
-            {t:'Dicke aus dem Abstand ausrechnen',fig:TW_K4,fach:'Probendicke',level:[5,6]}],
+            {t:'Zeiten für beide Wege ausrechnen',fig:TW_K2,fach:'Laufzeitanteile',level:1},
+            {t:'Prüfkopf hochfahren, Echos beobachten',fig:TW_K3,fach:'Verschiebetest',level:2},
+            {t:'Dicke aus dem Abstand ausrechnen',fig:TW_K4,fach:'Probendicke',level:[2,3]}],
   warum:['Erst wenn wir die Wege kennen, wissen wir, welche Zeiten es überhaupt gibt.','Mit den Zeiten wissen wir, wo die Peaks auf dem Bildschirm liegen müssten.','Der Test zeigt, welcher Peak zu welchem Weg gehört.','Erst wenn die Peaks zugeordnet sind, wissen wir, welchen Abstand wir für die Dicke nehmen.'],
   hints:['Schau auf das Bild der Laborkarte: Skizze, Formel, Bildschirm.','Rechnen kann man erst, wenn man weiß, welche Wege es gibt.','Ganz am Anfang steht die Zeichnung von Prüfkopf, Wasser und Probe.']},
- {type:'info',html:()=>person(`<p>Gut, ${nm()}! Der Plan steht. Unterwegs prüfen zwei Kollegen eure Ergebnisse. Überzeugt sie!</p>`)+
+ {type:'info',html:()=>person(`<p>Gut, ${nm()}! Der Plan steht. Am Ende prüft Frau Brandes aus der Laborleitung eure Ergebnisse und unterschreibt die Laborkarte. Überzeugt sie!</p>`)+
    `<div class="mission" style="margin-top:6px"><h3>🧭 Unser Auftrag</h3><dl><dt>Wer?</dt><dd>${CONFIG.board.wer}</dd><dt>Ziel?</dt><dd>${CONFIG.board.ziel}</dd><dt>Wie?</dt><dd>${CONFIG.board.wie}</dd></dl></div>
-   <div class="task"><b>Stunde 1:</b> Level 1 Wege → Level 2 Zeiten → ⏸ Haltepunkt → ⚔️ Qualitätssicherung → Level 3 Verschieben<br><b>Stunde 2:</b> 🤝 Teamprüfung → ⚔️ Laborleitung → 🏁 Laborkarte → 🎯 Quiz</div>
-   <div class="merke"><b>🎖 Dein Rang:</b> Du startest als <b>Praktikant</b>. Jeder überzeugte Gegner bringt dich eine Stufe höher: Prüfassistent → Prüftechniker → Schichtleitung.</div>`}
+   <div class="task"><b>Heute:</b> Level 1 Wege und Zeiten → Level 2 Prüfkopf verschieben → 🤝 Partneraufgabe → ⚔️ Laborleitung mit Laborkarte → 🎯 Quiz. Freiwillig danach: 🏋️ Trainingsraum</div>
+   <div class="merke spiel"><b>🎖 Dein Rang:</b> Du startest als <b>Praktikant</b>. Überzeugst du die Laborleitung, wirst du <b>Prüftechniker</b>.</div>`}
 ]},
-/* ===== 1 Level 1 ===== */
-{title:'Level 1: Zwei Wege im Wasserbad',blatt:'1',tag:'Lernabschnitt 1',sub:'Wasserweg, Materialweg, Störungen',badge:'🌊 Wegezeichner',num:1,hour:H1,short:'Wege',
- ichkann:['Ich kann den Weg des Schalls im Wasserbad in einen Teil im Wasser und einen Teil in der Probe aufteilen.','Ich kann sagen, was im Wasserbad die Messung stören kann und wo die Elektronik hingehört.'],
- ik:[0,3],
+/* ===== 1 Level 1: Lernabschnitt 1, Wasserweg und Materialweg (aus Level 1 und 2 der 90-min-Fassung) ===== */
+{title:'Level 1: Wasserweg und Materialweg',blatt:'1',tag:'Lernabschnitt 1',sub:'Zwei Wege, zwei Geschwindigkeiten, Störungen',badge:'⏱️ Zeitrechner',num:1,hour:H1,short:'Wege und Zeiten',
+ ichkann:['Ich kann den Weg des Schalls im Wasserbad in einen Teil im Wasser und einen Teil in der Probe aufteilen.','Ich kann ausrechnen, wie lange der Schall im Wasser und in der Probe unterwegs ist und wann das Rückwandecho ankommt.','Ich kann sagen, wie Luftblasen, Schräglage und Wassertemperatur die Messung im Wasserbad stören.'],
+ ik:[0,0,3],
  steps:[
  {type:'info',html:()=>person(`<p>Willkommen im Wasserbad, ${nm()}! Wir prüfen hier mit der ${T('tauchtechnik')}: Prüfkopf und Probe liegen im Wasser, der Prüfkopf berührt die Probe nicht. Das Wasser ist unser ${T('koppelmedium')} und zugleich eine ${T('vorlaufstrecke')}.</p>`)+
    `<div class="fig" style="max-width:420px">${TW_BAD({labels:true})}</div>
-   <div class="merke">Der Schall läuft zuerst den ${T('wasserabstand','Wasserabstand')} ${K('s')} hin und zurück, den Wasserweg ${K('2s')}. An der Oberseite der Probe entsteht das ${T('oberflaechenecho')}. Ein Teil des Schalls läuft weiter, den ${T('materialweg')} ${K('2d')} bis zur Unterseite und zurück: das Rückwandecho. Netzteil und Verstärker stehen außerhalb der ${T('nasszone')}.</div>
-   <div class="task"><b>Ziel dieses Levels:</b> Du trennst den Weg im Wasser vom Weg in der Probe.</div>`,
+   <div class="merke">Der Schall läuft zuerst den ${T('wasserabstand','Wasserabstand')} ${K('s')} hin und zurück, den Wasserweg ${K('2s')}. An der Oberseite der Probe entsteht das ${T('oberflaechenecho')}. Ein Teil des Schalls läuft weiter, den ${T('materialweg')} ${K('2d')} bis zur Unterseite und zurück: das Rückwandecho. Luftblasen, ein schräger Prüfkopf und eine andere Wassertemperatur verfälschen die Echos.</div>
+   <div class="task"><b>Ziel dieses Levels:</b> Du trennst den Weg im Wasser vom Weg in der Probe und berechnest für jeden Weg die Zeit.</div>`,
   einfach:{html:()=>person(`<p>Hallo ${nm()}! Hier liegt alles im Wasser: ${T('tauchtechnik')}. Das Wasser leitet den Schall weiter (${T('koppelmedium')}). Es ist auch ein Vorlauf: ${T('vorlaufstrecke')}.</p>`)+
    `<div class="fig" style="max-width:420px">${TW_BAD({labels:true})}</div>
-   <div class="merke">Erst läuft der Schall durch das Wasser: ${T('wasserabstand','Wasserabstand')} ${K('s')}, hin und zurück. Oben auf der Probe gibt es ein Echo: ${T('oberflaechenecho')}. Dann läuft der Schall durch die Probe: ${T('materialweg')} ${K('2d')}. Unten gibt es das Rückwandecho. Strom und Wasser bleiben getrennt: ${T('nasszone')}.</div>`}},
+   <div class="merke">Erst läuft der Schall durch das Wasser: ${T('wasserabstand','Wasserabstand')} ${K('s')}, hin und zurück. Oben auf der Probe gibt es ein Echo: ${T('oberflaechenecho')}. Dann läuft der Schall durch die Probe: ${T('materialweg')} ${K('2d')}. Unten gibt es das Rückwandecho. Luftblasen, ein schiefer Prüfkopf und warmes Wasser stören die Messung.</div>`}},
  {type:'place',wechsel:'Text → Skizze',title:'Die Skizze beschriften',text:`${OP('Ordne')} jeder Nummer in der Skizze den passenden Begriff zu.`,
   svg:()=>TW_BAD({place:true}),
   slots:['Wasserabstand s','Dicke d der Probe','Oberseite: Hier entsteht das Oberflächenecho.','Unterseite: Hier entsteht das Rückwandecho.'],
-  labels:['Wasserabstand s','Dicke d der Probe','Oberseite: Hier entsteht das Oberflächenecho.','Unterseite: Hier entsteht das Rückwandecho.','Wasserweg 4s bis zum Rückwandecho','Nasszone für Netzteil und Verstärker'],
-  fb:{'Wasserweg 4s bis zum Rückwandecho':'Bis zum Rückwandecho läuft der Schall den Wasserabstand nur einmal hin und einmal zurück, also 2s.','Nasszone für Netzteil und Verstärker':'Die Elektronik steht außerhalb der Nasszone, nicht im Becken.','Oberseite: Hier entsteht das Oberflächenecho.':'Das Oberflächenecho entsteht an der Oberseite, also dort, wo das Wasser auf die Probe trifft.','Unterseite: Hier entsteht das Rückwandecho.':'Das Rückwandecho kommt von der Unterseite der Probe.','Wasserabstand s':'s ist der Abstand zwischen Prüfkopf und Probe, also im Wasser.','Dicke d der Probe':'d ist die Dicke der Probe, von der Oberseite bis zur Unterseite.'},
+  labels:['Wasserabstand s','Dicke d der Probe','Oberseite: Hier entsteht das Oberflächenecho.','Unterseite: Hier entsteht das Rückwandecho.','Wasserweg 4s bis zum Rückwandecho','Materialweg d bis zum Rückwandecho'],
+  fb:{'Wasserweg 4s bis zum Rückwandecho':'Bis zum Rückwandecho läuft der Schall den Wasserabstand nur einmal hin und einmal zurück, also 2s.','Materialweg d bis zum Rückwandecho':'In der Probe läuft der Schall bis zur Unterseite und zurück, also 2d.','Oberseite: Hier entsteht das Oberflächenecho.':'Das Oberflächenecho entsteht an der Oberseite, also dort, wo das Wasser auf die Probe trifft.','Unterseite: Hier entsteht das Rückwandecho.':'Das Rückwandecho kommt von der Unterseite der Probe.','Wasserabstand s':'s ist der Abstand zwischen Prüfkopf und Probe, also im Wasser.','Dicke d der Probe':'d ist die Dicke der Probe, von der Oberseite bis zur Unterseite.'},
   okfb:'Jetzt sind beide Wege getrennt: oben das Wasser mit s, unten die Probe mit d.',
   wb:{w:['wasserabstand','materialweg','oberflaechenecho'],s:['Der Schall läuft erst …, dann …','Nummer 1 ist …, weil …']},
   hints:['Nummer 1 liegt zwischen Prüfkopf und Probe, also im Wasser.','Nummer 3 und 4 sind Grenzflächen: oben und unten an der Probe.','1 = Wasserabstand, 2 = Dicke. Welche Fläche trifft der Schall zuerst?']},
- {type:'pick',title:'Was stört im Wasserbad?',text:`${OP('Wähle aus')}, was du vor der Messung beheben musst, weil es die Echos verfälscht oder das Gerät gefährdet.`,
+ {type:'pick',bonus:1,verschoben:1,title:'Was stört im Wasserbad?',text:`${OP('Wähle aus')}, was die Echos verfälscht. Das behebst oder notierst du vor der Messung.`,
   items:[{e:'🫧',t:'Luftblasen an Probe oder Prüfkopf',ok:1},
          {e:'📐',t:'Prüfkopf steht etwas schräg über der Probe',ok:1},
          {e:'🌡️',t:'Wassertemperatur ändert sich beim Messen',ok:1},
-         {e:'🔌',t:'Verstärker steht am nassen Beckenrand',ok:1},
          {e:'💧',t:'Probe liegt vollständig unter dem Wasserspiegel',fb:'Das ist gewollt: Nur so koppelt das Wasser den Schall gleichmäßig an.'},
          {e:'📏',t:'Prüfkopf steht senkrecht 30 mm über der Probe',fb:'Ein Abstand im Wasser ist bei dieser Technik normal. Er ist die Vorlaufstrecke.'}],
-  okfb:'Genau: Blasen werfen Schall zurück, Schräglage lenkt ihn ab, die Temperatur ändert die Schallgeschwindigkeit im Wasser, und Strom gehört nicht in die Nasszone.',
-  wb:{w:['nasszone','koppelmedium'],s:['… stört, weil …','… ist in Ordnung, weil …']},
-  profi:{text:`${OP('Wähle aus')}, welche Bedingungen die Ankopplung oder die Laufzeit im ${T('koppelmedium')} verfälschen oder gegen die Regel zur ${T('nasszone')} verstoßen.`},
-  hints:['Denk an alles, was Schall zusätzlich zurückwirft oder ablenkt.','Die Schallgeschwindigkeit im Wasser hängt von der Temperatur ab.','Vier Punkte stören. Zwei sind ganz normal für das Wasserbad.']}
-]},
-/* ===== 2 Level 2 ===== */
-{title:'Level 2: Zeit in zwei Teilen',blatt:'1',tag:'Lernabschnitt 1',sub:'Wasseranteil und Materialanteil berechnen',badge:'⏱️ Zeitrechner',num:2,hour:H1,short:'Zeiten',
- ichkann:['Ich kann ausrechnen, wie lange der Schall im Wasser und wie lange er in der Probe unterwegs ist.','Ich kann aus beiden Zeiten ausrechnen, wann das Rückwandecho ankommt.'],
- ik:[0,0],
- halt:{frage:'Warum prüft man überhaupt im Wasserbad, obwohl der Wasserweg die Laufzeit länger macht?',
-   impulse:['Was passiert mit der Koppelung, wenn der Prüfkopf über ein raues Bauteil fährt?','Wo läge das Oberflächenecho auf dem Bildschirm, wenn es keinen Wasserweg gäbe?','Was müsst ihr mit Netzteil und Verstärker am Becken beachten?'],
-   starters:['Ich glaube,','Ein Vorteil ist,','Dafür spricht, dass'],
-   bonus:{type:'mcq',title:'Bonus: Doppelt so viel Wasser',q:'Der Wasserabstand wird von 30 mm auf 60 mm verdoppelt. Was passiert mit dem Wasseranteil der Laufzeit?',o:[
-     {t:'Er verdoppelt sich von etwa 41 µs auf etwa 81 µs.',ok:1,fb:'Genau: Der Wasseranteil 2s : c_W wächst im gleichen Verhältnis wie s.'},
-     {t:'Er bleibt gleich, nur das Echo wird etwas schwächer.',fb:'Ein längerer Weg braucht mehr Zeit. Der Anteil wächst mit s.'},
-     {t:'Er halbiert sich, weil der Schall im Wasser weiter kommt.',fb:'Die Geschwindigkeit im Wasser ändert sich nicht. Doppelter Weg heißt doppelte Zeit.'},
-     {t:'Er vervierfacht sich, weil der Weg hin und zurück zählt.',fb:'Hin und zurück steckt schon in 2s. Verdoppelt sich s, verdoppelt sich auch 2s.'}],
-     hints:['Der Wasseranteil ist 2s : c_W.','c_W bleibt gleich.','Doppeltes s, doppelte Zeit.']}},
- steps:[
+  okfb:'Genau: Blasen werfen Schall zurück, Schräglage lenkt ihn ab, und die Temperatur ändert die Schallgeschwindigkeit im Wasser.',
+  wb:{w:['koppelmedium','vorlaufstrecke'],s:['… stört, weil …','… ist in Ordnung, weil …']},
+  profi:{text:`${OP('Wähle aus')}, welche Bedingungen die Ankopplung oder die Laufzeit im ${T('koppelmedium')} verfälschen.`},
+  hints:['Denk an alles, was Schall zusätzlich zurückwirft oder ablenkt.','Die Schallgeschwindigkeit im Wasser hängt von der Temperatur ab.','Drei Punkte stören. Zwei sind ganz normal für das Wasserbad.']},
  {type:'info',html:()=>person(`<p>Jetzt rechnen wir. Jeder Weg hat seinen eigenen ${T('laufzeitanteil')}, und jeder Weg seine eigene Geschwindigkeit: im Wasser ${K('c_W=1480\\,\\text{m/s}')}, in der Probe ${K('c_M')}.</p>`)+
-   `${TW_FORM1()}<div class="merke"><b>Merke:</b> Das Oberflächenecho kommt nach dem Wasseranteil. Beim Rückwandecho kommt der Materialanteil dazu. Rechne Millimeter in Meter um und gib die Zeiten in µs an.</div>
-   <div class="task"><b>Ziel dieses Levels:</b> Du berechnest beide Laufzeitanteile und die Zeit des Rückwandechos.</div>`},
+   `${TW_FORM1()}<div class="merke"><b>Merke:</b> Das Oberflächenecho kommt nach dem Wasseranteil. Beim Rückwandecho kommt der Materialanteil dazu. Rechne Millimeter in Meter um und gib die Zeiten in µs an.</div>`},
  {type:'beispiel',wechsel:'Formel → Zahl',title:'So rechnet Lena',wer:'Lena (Frühschicht)',text:`Lena prüft eine Aluminiumplatte (${K('c_M=6320\\,\\text{m/s}')}) mit ${K('s=20{,}0\\,\\text{mm}')} und ${K('d=10{,}0\\,\\text{mm}')}.`,
   zeilen:[`Wasseranteil: ${K('\\dfrac{2s}{c_W}=\\dfrac{2\\cdot 0{,}0200\\,\\text{m}}{1480\\,\\text{m/s}}=27{,}0\\,\\mu\\text{s}')}`,
           `Materialanteil: ${K('\\dfrac{2d}{c_M}=\\dfrac{2\\cdot 0{,}0100\\,\\text{m}}{6320\\,\\text{m/s}}=3{,}16\\,\\mu\\text{s}')}`,
@@ -2532,7 +2729,7 @@ const LEVELS=[
                      {t:K('15{,}1\\,\\mu\\text{s}'),fb:'Hier fehlt der Faktor 2: Der Schall läuft jeden Weg hin und zurück.'}]},
   okfb:'Jetzt rechnest du so eine Aufgabe für die Stahlplatte selbst.',
   hints:['Zeile 3 fasst Zeile 1 und 2 zusammen.','Das Rückwandecho kommt nach Wasserweg und Materialweg.','27,0 µs + 3,16 µs = ?']},
- {type:'calc',title:'Die Stahlplatte SP-20',text:`${OP('Berechne')} für die Stahlplatte SP-20 (${K('c_M=5920\\,\\text{m/s}')}, ${K('d=20{,}0\\,\\text{mm}')}, ${K('s=30{,}0\\,\\text{mm}')}) beide ${T('laufzeitanteil','Laufzeitanteile')} und die Zeit des ersten Rückwandechos.`,
+ {type:'calc',blatt:'P1',title:'Die Stahlplatte SP-20',text:`${OP('Berechne')} für die Stahlplatte SP-20 (${K('c_M=5920\\,\\text{m/s}')}, ${K('d=20{,}0\\,\\text{mm}')}, ${K('s=30{,}0\\,\\text{mm}')}) beide ${T('laufzeitanteil','Laufzeitanteile')} und die Zeit des ersten Rückwandechos.`,
   rows:[{pre:'Wasseranteil '+K('\\dfrac{2s}{c_W}='),ans:TW_tW(30),tol:.06,u:'µs',traps:[[20.27,'Faktor 2 vergessen: Der Schall läuft den Wasserabstand hin und zurück.'],[10.14,'Du hast mit c_M gerechnet. Im Wasser gilt c_W = 1480 m/s.'],[0.0405,'Einheit: Das Ergebnis ist in ms. Gib es in µs an.']]},
         {pre:'Materialanteil '+K('\\dfrac{2d}{c_M}='),ans:TW_tM(20,TW_ST),tol:.05,u:'µs',traps:[[3.38,'Faktor 2 vergessen: auch in der Probe hin und zurück.'],[27.03,'Du hast mit c_W gerechnet. In der Stahlplatte gilt c_M = 5920 m/s.']]},
         {pre:K('t_{RW}='),ans:TW_tW(30)+TW_tM(20,TW_ST),tol:.05,u:'µs',traps:[[40.54,'Das ist nur das Oberflächenecho. Der Materialanteil fehlt noch.'],[16.89,'Du hast den ganzen Weg mit c_M gerechnet. Im Wasser ist der Schall viel langsamer.'],[23.65,'Faktor 2 vergessen.']]}],
@@ -2545,8 +2742,8 @@ const LEVELS=[
          {pre:'Materialanteil:',ans:TW_tM(15,TW_ST),tol:.04,u:'µs',traps:[[2.53,'Faktor 2 vergessen.'],[20.27,'Mit c_W gerechnet.']]},
          {pre:K('t_{RW}='),ans:TW_tW(25)+TW_tM(15,TW_ST),tol:.06,u:'µs',traps:[[33.78,'Der Materialanteil fehlt noch.']]}],
    after:'33,78 µs + 5,07 µs ≈ 38,85 µs.'}},
- {type:'mcq',title:'Eine Geschwindigkeit für alles?',q:`Malik will es einfacher: „Ich rechne den ganzen Weg bis zum Rückwandecho mit ${K('c_M=5920\\,\\text{m/s}')}, also ${K('t=2(s+d)/c_M')}.“ Was sagst du?`,o:[
-   {t:'Das geht nicht: Im Wasser ist der Schall viel langsamer, dafür gilt c_W.',ok:1,fb:'Genau. Jeder Weg bekommt die Geschwindigkeit seines Stoffs. Malik käme auf 16,9 µs statt 47,3 µs.'},
+ {type:'mcq',bonus:1,verschoben:1,title:'Eine Geschwindigkeit für alles?',q:`Malik will es einfacher: „Ich rechne den ganzen Weg bis zum Rückwandecho mit ${K('c_M=5920\\,\\text{m/s}')}, also ${K('t=2(s+d)/c_M')}.“ Was sagst du?`,o:[
+   {t:'Das geht nicht: Im Wasser gilt das langsamere c_W.',ok:1,fb:'Genau. Jeder Weg bekommt die Geschwindigkeit seines Stoffs. Malik käme auf 16,9 µs statt 47,3 µs.'},
    {t:'Das passt, weil der Schall am Ende ja in der Stahlplatte ankommt.',fb:'Der Schall ist den größten Teil der Zeit im Wasser unterwegs. Dort ist er etwa viermal langsamer als im Stahl.'},
    {t:'Das passt, wenn er für den ganzen Weg stattdessen c_W nimmt.',fb:'Dann wäre der Materialanteil falsch: Im Stahl ist der Schall viel schneller als im Wasser.'},
    {t:'Das geht nicht, weil man Wege im Wasser gar nicht rechnen kann.',fb:'Man kann: Der Wasseranteil ist 2s : c_W. Man braucht nur die richtige Geschwindigkeit.'}],
@@ -2554,75 +2751,27 @@ const LEVELS=[
   profi:{q:`Malik setzt für die Laufzeit des Rückwandechos ${K('t=2(s+d)/c_M')} an. ${OP('Beurteile')} den Ansatz mit Blick auf die ${T('laufzeitanteil','Laufzeitanteile')}.`},
   hints:['Vergleiche c_W = 1480 m/s mit c_M = 5920 m/s.','Wo ist der Schall länger unterwegs, im Wasser oder im Stahl?','Jeder Weg braucht die Geschwindigkeit des Stoffs, durch den er läuft.']}
 ]},
-/* ===== 3 Gegner 1 ===== */
-{title:'Gegner 1: Die Qualitätssicherung',tag:'Aufgabenblock 1',sub:'Laufzeiten und Störungen prüfen',badge:'🛡️ Qualität gesichert',hour:H1,short:'Qualität',rankUp:'Prüfassistent',
- boss:{name:'Herr Okafor',role:'Qualitätssicherung: „Keine Messung ohne nachgerechnete Zeiten!“',ava:'🧐',bar:'Skepsis',win:'Herr Okafor ist überzeugt!'},
- steps:[
- {type:'info',html:()=>person(`<p>Bevor eure Laborkarte an die Wand kommt, prüfe ich, ob ihr die Zeiten wirklich beherrscht. Drei Aufgaben, diesmal mit einer Aluminiumplatte. Überzeugt mich!</p>`,BOSS1)+
-   `<div class="merke"><b>So funktioniert ein Gegner:</b> Du wählst selbst, mit welcher Aufgabe du anfängst. Jede gelöste Aufgabe senkt seine Skepsis. Beim ersten Versuch gibt es bis zu 15 ⭐ pro Aufgabe, nach Fehlern weniger. Hilfen sind immer frei und kosten keine Sterne, die 4. Hilfe „🔁 Rückblick“ zeigt dir die passende Level-Aufgabe. Daten und Formeln findest du unter „📂 Gegebene Werte“. Im Shop gibt es Quiz-Joker (50:50 für 10 ⭐, +15 s für 5 ⭐) und Knobel-Aufgaben (15 ⭐).</div>`},
- {type:'calc',blatt:'G1',title:'Die Aluminiumplatte AL-25',text:`Okafor: „Aluminiumplatte AL-25, ${K('d=25{,}0\\,\\text{mm}')}, ${K('c_M=6320\\,\\text{m/s}')}, Prüfkopf ${K('40{,}0\\,\\text{mm}')} über der Probe. Wann kommen die Echos?“ ${OP('Berechne')} beide Anteile und ${K('t_{RW}')}.`,
-  data:()=>`<p>${K('s=40{,}0\\,\\text{mm}')}, ${K('d=25{,}0\\,\\text{mm}')}, ${K('c_W=1480\\,\\text{m/s}')}, ${K('c_M=6320\\,\\text{m/s}')}</p>${TW_FORM1()}`,
-  rows:[{pre:'Wasseranteil:',ans:TW_tW(40),tol:.06,u:'µs',traps:[[27.03,'Faktor 2 vergessen.'],[12.66,'Mit c_M gerechnet. Im Wasser gilt c_W = 1480 m/s.']]},
-        {pre:'Materialanteil:',ans:TW_tM(25,TW_AL),tol:.02,u:'µs',traps:[[3.96,'Faktor 2 vergessen.'],[33.78,'Mit c_W gerechnet. In Aluminium gilt c_M = 6320 m/s.']]},
-        {pre:K('t_{RW}='),ans:TW_tW(40)+TW_tM(25,TW_AL),tol:.05,u:'µs',traps:[[54.05,'Das ist das Oberflächenecho. Der Materialanteil fehlt.'],[20.57,'Du hast den ganzen Weg mit c_M gerechnet.'],[30.98,'Faktor 2 vergessen.']]}],
-  after:`Oberflächenecho bei ${TW_US(TW_tW(40))}, Rückwandecho bei ${TW_US(TW_tW(40)+TW_tM(25,TW_AL))}.`,
-  hints:['Gleicher Weg wie bei SP-20, nur andere Werte.','Wasseranteil = 2 · 0,0400 m : 1480 m/s.','Materialanteil = 2 · 0,0250 m : 6320 m/s, dann addieren.'],
-  recap:[2,2],
-  twin:{type:'calc',title:'Zwilling: Aluminiumplatte AL-18',text:`${OP('Berechne')} beide Anteile und ${K('t_{RW}')} für Aluminium mit ${K('d=18{,}0\\,\\text{mm}')} und ${K('s=32{,}0\\,\\text{mm}')}.`,
-   rows:[{pre:'Wasseranteil:',ans:TW_tW(32),tol:.06,u:'µs',traps:[[21.62,'Faktor 2 vergessen.']]},
-         {pre:'Materialanteil:',ans:TW_tM(18,TW_AL),tol:.04,u:'µs',traps:[[2.85,'Faktor 2 vergessen.']]},
-         {pre:K('t_{RW}='),ans:TW_tW(32)+TW_tM(18,TW_AL),tol:.05,u:'µs',traps:[[43.24,'Der Materialanteil fehlt.']]}],
-   after:'43,24 µs + 5,70 µs ≈ 48,94 µs.'}},
- {type:'decide',title:'Der Rundgang am Becken',text:`Okafor zeigt dir vier Stellen am Becken. ${OP('Beurteile')} jede Stelle.`,
-  actions:['Stört die Echos','Gefährdet das Gerät','In Ordnung'],
-  cards:[{title:'🫧 Am Prüfkopf hängt eine Luftblase',ans:0,fb:['','Die Blase ist für das Gerät harmlos, aber nicht für die Messung.','Luft wirft fast den ganzen Schall zurück. Das Echo wird schwach oder es gibt zusätzliche Peaks.'],okfb:'Richtig: Blase abstreifen, bevor du misst.'},
-         {title:'🔌 Das Netzteil steht auf dem nassen Beckenrand',ans:1,fb:['Die Echos merken davon nichts. Das Problem ist der Strom in der Nasszone.','','Strom und Wasser: Das ist nie in Ordnung.'],okfb:'Richtig: Elektronik gehört außerhalb der Nasszone.'},
-         {title:'📐 Der Prüfkopf ist um einige Grad gekippt',ans:0,fb:['','Für das Gerät ist das harmlos.','Schräg auftreffender Schall wird zur Seite reflektiert. Das Echo kommt schwächer oder gar nicht zurück.'],okfb:'Richtig: Prüfkopf senkrecht über der Probe ausrichten.'},
-         {title:'📏 Prüfkopf senkrecht, 40 mm über der vollständig untergetauchten Probe',ans:2,fb:['Genau so soll es sein: senkrecht, untergetaucht, mit Wasserweg.','Hier ist nichts gefährlich.',''],okfb:'Richtig: So sieht eine gute Messstellung aus.'}],
-  wb:{w:['nasszone','koppelmedium'],s:['… stört, weil …']},
-  hints:['Frage bei jeder Karte: Ändert das den Schallweg, oder ist es ein Sicherheitsproblem?','Luft im Schallweg wirft Schall zurück.','Eine Karte zeigt die richtige Messstellung.'],
-  recap:[1,2]},
- {type:'mcq',title:'Warmes Wasser',q:`Im Laufe des Tages wird das Wasser wärmer. Der Schall im Wasser wird dadurch etwas schneller, im Stahl bleibt er gleich. Was passiert bei SP-20?`,o:[
-   {t:'Beide Echos kommen etwas früher, ihr Abstand bleibt gleich.',ok:1,fb:'Genau: Nur der Wasseranteil 2s : c_W wird kleiner. Der Materialanteil 2d : c_M ändert sich nicht.'},
-   {t:'Nur das Rückwandecho kommt früher, das andere bleibt stehen.',fb:'Der Wasserweg steckt in beiden Echozeiten. Wird er schneller durchlaufen, kommen beide Echos früher.'},
-   {t:'Beide Echos kommen später, weil Wärme den Schall bremst.',fb:'Die Aufgabe sagt: Der Schall im Wasser wird schneller. Schneller heißt kürzere Laufzeit.'},
-   {t:'Der Abstand der beiden Echos wird kleiner, die Platte wirkt dünner.',fb:'Der Abstand hängt nur von d und c_M ab. Im Stahl bleibt alles gleich.'}],
-  wb:{w:['laufzeitanteil','oberflaechenecho'],s:['Wenn c_W größer wird, …']},
-  einfach:{q:'Das Wasser wird wärmer. Dann ist der Schall im Wasser etwas schneller. Im Stahl ändert sich nichts. Was passiert mit den zwei Echos von SP-20?'},
-  hints:['Welche Formel enthält c_W?','Der Wasseranteil steckt im Oberflächenecho und im Rückwandecho.','Der Materialanteil hängt nur vom Stahl ab.'],
-  recap:[2,2]},
- {type:'fehlersuche',bonus:1,art:'fehlersuche',title:'Toms Abkürzung',wer:'Tom',text:`Tom rechnet für AL-25 (${K('s=40{,}0\\,\\text{mm}')}, ${K('d=25{,}0\\,\\text{mm}')}) die Zeit des Rückwandechos. ${OP('Finde')} den Fehler.`,
-  zeilen:[`Gesamtweg: ${K('2(s+d)=2\\cdot 65{,}0\\,\\text{mm}=0{,}130\\,\\text{m}')}`,`Geschwindigkeit: ${K('c_M=6320\\,\\text{m/s}')} für den ganzen Weg`,`${K('t_{RW}=\\dfrac{0{,}130\\,\\text{m}}{6320\\,\\text{m/s}}\\approx 20{,}6\\,\\mu\\text{s}')}`],
-  falsch:1,warum:'Der Wasserweg 2s braucht c_W = 1480 m/s. Nur der Materialweg 2d läuft mit c_M. Richtig ist 54,05 µs + 7,91 µs ≈ 61,97 µs.',
-  fb:{0:'Der Gesamtweg stimmt: 2 · (40,0 mm + 25,0 mm) = 130 mm.',2:'Die Division ist richtig gerechnet. Der Fehler liegt davor.'},
-  korr:{q:'Wie muss Tom rechnen?',o:[
-   {t:'Wasserweg mit c_W, Materialweg mit c_M, dann addieren',ok:1,fb:'Genau: zwei Anteile mit zwei Geschwindigkeiten.'},
-   {t:'Den ganzen Weg mit c_W rechnen, weil Wasser überwiegt',fb:'Dann wäre der Materialanteil viel zu groß.'},
-   {t:'Das Ergebnis mit 2 malnehmen, damit es passt',fb:'Ein Faktor rettet den falschen Ansatz nicht.'},
-   {t:'Den Mittelwert aus c_W und c_M für alles nehmen',fb:'Ein Mittelwert passt zu keinem der beiden Wege.'}]},
-  hints:['Prüfe jede Zeile: Stimmt der Weg, stimmt die Geschwindigkeit?','Im Wasser ist der Schall viel langsamer als in Aluminium.','Zeile 2 nimmt eine Geschwindigkeit für zwei verschiedene Stoffe.']}
-]},
-/* ===== 4 Level 3 ===== */
-{title:'Level 3: Der Verschiebetest',blatt:'2',tag:'Lernabschnitt 2',sub:'Echos zuordnen, Dicke berechnen',badge:'↕️ Echo-Detektiv',num:3,hour:H1,short:'Verschieben',
+/* ===== 2 Level 2: Lernabschnitt 2, Verschiebetest und Dicke ===== */
+{title:'Level 2: Der Verschiebetest',blatt:'2',tag:'Lernabschnitt 2',sub:'Echos zuordnen, Dicke berechnen',badge:'↕️ Echo-Detektiv',num:2,hour:H1,short:'Verschieben',
  ichkann:['Ich kann durch Verschieben des Prüfkopfs herausfinden, welches Echo zum Wasser und welches zur Probe gehört.','Ich kann aus dem Abstand zweier Echos die Dicke der Probe ausrechnen.'],
  ik:[1,2],
  steps:[
  {type:'info',html:()=>person(`<p>Jetzt lösen wir das Rätsel vom Anfang, ${nm()}. Jana hatte die richtige Idee: den ${T('verschiebetest')}. Wir fahren den Prüfkopf über SP-20 hoch und runter und schauen, was mit den vier Peaks passiert.</p>`)+
    `<div class="task"><b>Ziel dieses Lernabschnitts:</b> Du ordnest die Peaks mit dem Verschiebetest zu und berechnest aus ihrem Abstand die Dicke der Probe.</div>`},
- {type:'sim',wechsel:'Graph → Text',title:'Prüfkopf verschieben',text:`${OP('Untersuche')} mit dem Regler, wie sich die Peaks ändern: Fahre den Prüfkopf höher und tiefer und vergleiche die Abstände in der Tabelle.`,run:TW_simVerschieben,
+ {type:'sim',wechsel:'Graph → Text',title:'Prüfkopf verschieben',text:`${OP('Untersuche')} mit dem Regler, wie sich die Peaks ändern. Fahre den Prüfkopf höher und tiefer. Vergleiche die Abstände in der Tabelle.`,run:TW_simVerschieben,
   solution:'Der Abstand P1 → P2 wächst mit dem Wasserabstand (Wasserweg). Die Abstände P2 → P3 und P3 → P4 bleiben 6,76 µs (Materialweg der Stahlplatte).',
   wb:{w:['verschiebetest','oberflaechenecho','wasserabstand'],s:['Wenn ich den Prüfkopf höher fahre, …','Der Abstand bleibt gleich, weil …']},
   hints:['Zieh den Regler einmal auf 36 mm und einmal auf 27 mm.','Schau nicht auf die Zeiten selbst, sondern auf die Abstände in der Tabelle.','Nur ein Abstand ändert sich. Er gehört zum Weg, den du verändert hast.']},
- {type:'decide',title:'Welcher Peak ist was?',text:`${OP('Ordne')} jedem Peak von SP-20 seine Bedeutung zu.`,pre:()=>`<div class="fig">${TW_ABILD(TW_PEAKS(30,20,TW_ST),{h:260})}</div>`,
+ {type:'decide',bonus:1,verschoben:1,title:'Welcher Peak ist was?',text:`${OP('Ordne')} jedem Peak von SP-20 seine Bedeutung zu.`,pre:()=>`<div class="fig">${TW_ABILD(TW_PEAKS(30,20,TW_ST),{h:260})}</div>`,
   actions:['Sendesignal','Oberflächenecho','Rückwandecho'],
   cards:[{title:'P1: bei 0 µs, bleibt beim Verschieben stehen',ans:0,fb:['','Ein Echo kommt erst nach einem Weg zurück. P1 erscheint sofort und bewegt sich nicht.','P1 hat keinen Weg in der Probe hinter sich. Es steht bei 0.'],okfb:'Richtig: P1 ist das Signal beim Senden, der Start der Zeitmessung.'},
          {title:'P2: Abstand zu P1 wächst mit dem Wasserabstand',ans:1,fb:['Das Sendesignal wandert nicht. P2 wandert.','','Ein Rückwandecho hätte vor sich schon ein anderes Echo derselben Probe. P2 ist das erste Echo nach dem Wasserweg.'],okfb:'Richtig: Nach dem Wasserweg trifft der Schall zuerst die Oberseite.'},
          {title:'P3: bleibt 6,76 µs hinter P2',ans:2,fb:['Das Sendesignal steht bei 0 und wandert nicht.','Das Oberflächenecho ist P2. P3 kommt eine feste Zeit danach.',''],okfb:'Richtig: Der feste Abstand ist der Materialweg 2d : c_M.'},
          {title:'P4: bleibt 6,76 µs hinter P3',ans:2,fb:['Das Sendesignal steht bei 0.','Es gibt nur eine Oberseite. Ein Peak in festem Abstand dahinter kommt aus der Probe.',''],okfb:'Richtig: das zweite Rückwandecho, noch einmal 2d durch die Probe.'}],
   wb:{w:['oberflaechenecho','verschiebetest'],s:['P2 ist …, weil …']},
-  einfach:{text:`${OP('Ordne')} jedem Peak zu, was er ist. Tipp: Was mit dem Wasser wandert, gehört zum Wasser. Was gleich weit auseinander bleibt, gehört zur Probe.`},
+  einfach:{text:`${OP('Ordne')} jedem Peak zu, was er ist. Tipp: Ein Abstand, der wächst, gehört zum Wasser. Ein Abstand, der gleich bleibt, gehört zur Probe. Ein Peak bei 0 µs ist das Sendesignal.`},
   hints:['Denk an die Tabelle aus der Simulation.','Das Sendesignal ist der Start, es wandert nie.','Hinter dem Oberflächenecho kommen die Echos aus der Probe in festem Abstand.']},
- {type:'beispiel',title:'So rechnet Lena die Dicke',wer:'Lena (Frühschicht)',text:`Lena hat bei einer Aluminiumplatte (${K('c_M=6320\\,\\text{m/s}')}) das Oberflächenecho bei ${K('27{,}0\\,\\mu\\text{s}')} und das Rückwandecho bei ${K('36{,}5\\,\\mu\\text{s}')} gefunden.`,
+ {type:'beispiel',title:'So rechnet Lena die Dicke',wer:'Lena (Frühschicht)',text:`Lena misst an einer Aluminiumplatte (${K('c_M=6320\\,\\text{m/s}')}). Das Oberflächenecho liegt bei ${K('27{,}0\\,\\mu\\text{s}')}. Das Rückwandecho liegt bei ${K('36{,}5\\,\\mu\\text{s}')}.`,
   zeilen:[`${K('\\Delta t=36{,}5\\,\\mu\\text{s}-27{,}0\\,\\mu\\text{s}=9{,}5\\,\\mu\\text{s}')}`,`${K('d=\\dfrac{c_M\\cdot\\Delta t}{2}=\\dfrac{6320\\,\\text{m/s}\\cdot 9{,}5\\cdot 10^{-6}\\,\\text{s}}{2}\\approx 0{,}0300\\,\\text{m}=30{,}0\\,\\text{mm}')}`],
   frage:{zeile:0,q:'Warum zieht Lena in Zeile 1 die Zeit des Oberflächenechos ab?',o:[
     {t:'Beide Zeiten enthalten denselben Wasserweg.',ok:1,fb:'Genau: Er fällt beim Abziehen weg. Übrig bleibt nur die Zeit für den Materialweg 2d.'},
@@ -2631,7 +2780,7 @@ const LEVELS=[
     {t:'Im Wasser braucht der Schall fast keine Zeit.',fb:'Doch: hier 27,0 µs, also viel mehr als in der Probe. Genau deshalb muss diese Zeit weg.'}]},
   okfb:'Jetzt berechnest du die Dicke einer Kunststoffplatte.',
   hints:['Was steckt in der Zeit des Rückwandechos alles drin?','Wasserweg plus Materialweg.','Zieht man das Oberflächenecho ab, bleibt nur der Materialweg.']},
- {type:'calc',title:'Die Kunststoffplatte',text:`An einer Kunststoffplatte (${K('c_M=2700\\,\\text{m/s}')}) liegt das Oberflächenecho bei ${K('33{,}8\\,\\mu\\text{s}')} und das erste Rückwandecho bei ${K('48{,}6\\,\\mu\\text{s}')}. ${OP('Berechne')} die Dicke der Platte.`,
+ {type:'calc',title:'Die Kunststoffplatte',text:`Eine Kunststoffplatte hat ${K('c_M=2700\\,\\text{m/s}')}. Das Oberflächenecho liegt bei ${K('33{,}8\\,\\mu\\text{s}')}. Das erste Rückwandecho liegt bei ${K('48{,}6\\,\\mu\\text{s}')}. ${OP('Berechne')} die Dicke der Platte.`,
   rows:[{pre:K('\\Delta t='),ans:14.8,tol:.02,u:'µs',traps:[[48.6,'Das ist die ganze Zeit bis zum Rückwandecho. Ziehe das Oberflächenecho ab.'],[82.4,'Abstand heißt: abziehen, nicht addieren.']]},
         {pre:K('d=\\dfrac{c_M\\cdot\\Delta t}{2}='),ans:19.98,tol:.1,u:'mm',traps:[[39.96,'Faktor 2 vergessen: Δt enthält hin und zurück.'],[65.61,'Du hast mit 48,6 µs gerechnet. Darin steckt auch der Wasserweg.'],[0.02,'Das ist in m. Gib das Ergebnis in mm an.']]}],
   after:'Die Platte ist etwa 20,0 mm dick. Der Wasserweg spielt für die Dicke keine Rolle.',
@@ -2643,77 +2792,54 @@ const LEVELS=[
          {pre:K('d='),ans:18.96,tol:.1,u:'mm',traps:[[37.92,'Faktor 2 vergessen.'],[113.76,'Mit 36,0 µs gerechnet.']]}],
    after:'Etwa 19,0 mm.'}}
 ]},
-/* ===== 5 Partneraufgabe ===== */
-{title:'Partneraufgabe: Zwei Stellungen, ein Ergebnis',blatt:'2',tag:'Lernabschnitt 2 · zu zweit oder zu dritt',sub:'Echos zuordnen und Dicke bestimmen im Team',badge:'🤝 Teamplayer',hour:H2,short:'Team',
- ichkann:['Ich kann mit meinem Team Echos aus zwei Messungen richtig zuordnen.','Ich kann im Team die Dicke der Probe und den Abstand zum Prüfkopf ausrechnen.'],
+/* ===== 3 Partneraufgabe: ein Team-Schritt (45 min) ===== */
+{title:'Partneraufgabe: Zwei Stellungen, ein Ergebnis',blatt:'2',tag:'Lernabschnitt 2, zu zweit oder zu dritt',sub:'Echos zuordnen und Dicke bestimmen im Team',badge:'🤝 Teamplayer',hour:H1,short:'Team',
+ ichkann:['Ich kann mit meinem Team Echos aus zwei Messungen richtig zuordnen.','Ich kann im Team aus dem Abstand der Echos die Dicke der Probe ausrechnen.'],
  ik:[1,2],
- partner:{rollen:{A:{name:'Messung Stellung 1',text:'Du hast die Peakzeiten vor dem Verschieben.'},B:{name:'Messung Stellung 2',text:'Du hast die Peakzeiten nach dem Verschieben und die Formeln.'},C:{name:'Laborregel',text:'Du hast die Laborregel und das Datenblatt.'}}},
+ partner:{rollen:{A:{name:'Messung Stellung 1',text:'Du hast die Peakzeiten vor dem Verschieben.'},B:{name:'Messung Stellung 2',text:'Du hast die Peakzeiten nach dem Verschieben und die Formel.'},C:{name:'Laborregel',text:'Du hast die Laborregel und das Datenblatt.'}},
+   kontrolle:['Ist das Oberflächenecho der erste Peak, der wandert?','Ist Δt der Abstand vom Oberflächenecho bis zum ersten Rückwandecho?','Ist die Dicke mit c_M der Kunststoffplatte gerechnet?']},
  steps:[
- {type:'info',html:()=>person(`<p>Neue Probe im Becken: eine <b>Kunststoffplatte</b>. Die Spätschicht hat in zwei Stellungen gemessen, in Stellung 2 stand der Prüfkopf ${K('5{,}0\\,\\text{mm}')} höher. Die Zeiten von Stellung 1 hat die eine Person, die von Stellung 2 die andere, Regel und Datenblatt die dritte. Ihr schafft das nur <b>gemeinsam</b>.</p>`)+
-   `<div class="merke"><b>So funktioniert die Partneraufgabe:</b> Erst löst jede Person ihren eigenen Teil. Dann zeigt dein Gerät einen <b>Teilcode</b>, den du deinem Team sagst. Mit den Codes aller im Team öffnet sich die gemeinsame Aufgabe (zu zweit übernimmt Stellung 2 die Karte der Laborregel mit). Ihr besprecht sie und gebt alle das Ergebnis ein. Pro Aufgabe gibt es bis zu 10 ⭐, am Ende bis zu <b>15 ⭐ Teambonus</b> (−5 je Fehlversuch bei einem gemeinsamen Ergebnis).</div>`},
- {type:'team',title:'Welcher Peak ist was?',text:'Ordnet gemeinsam die vier Peaks der Kunststoffplatte zu.',
+ {type:'info',html:()=>person(`<p>Neue Probe im Wasserbad: eine <b>Kunststoffplatte</b>. Die Spätschicht hat in zwei Stellungen gemessen, in Stellung 2 stand der Prüfkopf ${K('5{,}0\\,\\text{mm}')} höher. Die Zeiten von Stellung 1 hat die eine Person, die von Stellung 2 die andere, Regel und Datenblatt die dritte. Ihr schafft das nur <b>gemeinsam</b>.</p>`)+
+   `<div class="merke spiel"><b>So funktioniert die Partneraufgabe:</b> Erst löst jede Person ihren eigenen Teil. Dann zeigt dein Gerät einen <b>Teilcode</b>, den du deinem Team sagst. Mit den Codes aller im Team öffnet sich die gemeinsame Aufgabe. Zu zweit übernimmt Stellung 2 auch die Karte der Laborregel. Ihr besprecht sie und gebt alle das Ergebnis ein. Pro Aufgabe gibt es bis zu 10 ⭐, am Ende bis zu <b>15 ⭐ Teambonus</b>.</div>`},
+ {type:'team',title:'Welcher Peak ist was, und wie dick ist die Platte?',text:'Ordnet gemeinsam die Peaks der Kunststoffplatte zu und berechnet ihre Dicke.',
   A:{info:()=>`<p><b>Stellung 1</b> (Ausgangsstellung):</p>${TW_TAB(TW_PART1)}<p class="tip">Die Zeiten nach dem Verschieben kennt nur Stellung 2.</p>`,
      teil:{type:'calc',title:'Abstände in Stellung 1',text:`${OP('Berechne')} die Abstände zwischen den Peaks in Stellung 1.`,
        rows:[{pre:'Abstand P1 → P2:',ans:33.78,tol:.01,u:'µs',traps:[[41.19,'Das ist die Zeit von P3. Gesucht ist P2 minus P1.']]},
              {pre:'Abstand P2 → P3:',ans:7.41,tol:.01,u:'µs',traps:[[41.19,'Das ist die Zeit von P3. Ziehe P2 ab.'],[74.97,'Abstand heißt abziehen, nicht addieren.']]}]}},
-  B:{info:()=>`<p><b>Stellung 2</b> (Prüfkopf 5,0 mm höher):</p>${TW_TAB(TW_PART2)}<p class="tip">Die Zeiten vor dem Verschieben kennt nur Stellung 1.</p>`,
+  B:{info:()=>`<p><b>Stellung 2</b> (Prüfkopf 5,0 mm höher):</p>${TW_TAB(TW_PART2)}<p>Deine Formelkarte:</p>${KD('d=\\dfrac{c_M\\cdot\\Delta t}{2}')}<p class="tip">${K('1\\,\\mu\\text{s}=10^{-6}\\,\\text{s}')}. Die Zeiten vor dem Verschieben kennt nur Stellung 1.</p>`,
      teil:{type:'calc',title:'Abstände in Stellung 2',text:`${OP('Berechne')} die Abstände zwischen den Peaks in Stellung 2.`,
        rows:[{pre:'Abstand P1 → P2:',ans:40.54,tol:.01,u:'µs',traps:[[47.95,'Das ist die Zeit von P3. Gesucht ist P2 minus P1.']]},
              {pre:'Abstand P2 → P3:',ans:7.41,tol:.01,u:'µs',traps:[[47.95,'Das ist die Zeit von P3. Ziehe P2 ab.'],[88.49,'Abstand heißt abziehen, nicht addieren.']]}]}},
-  C:{info:()=>`<div class="merke"><b>Laborregel Verschiebetest:</b> Beim Höherfahren wird der Weg im Wasser länger. Ein Abstand, der dabei wächst, gehört zum Wasser. Ein Abstand, der gleich bleibt, gehört zur Probe. Ein Peak, der bei 0 µs stehen bleibt, ist das Sendesignal.</div><p class="tip">Die Zeiten kennen nur die beiden Messungen.</p>`,
+  C:{info:()=>`<div class="merke spiel"><b>Laborregel Verschiebetest:</b> Beim Höherfahren wird der Weg im Wasser länger. Ein Abstand, der dabei wächst, gehört zum Wasser. Ein Abstand, der gleich bleibt, gehört zur Probe. Ein Peak, der bei 0 µs stehen bleibt, ist das Sendesignal.<br><b>Datenblatt:</b> Wasser bei 20 °C: ${K('c_W=1480\\,\\text{m/s}')}. Kunststoffplatte: ${K('c_M=2700\\,\\text{m/s}')}.</div><p class="tip">Die Zeiten der Peaks haben nur Stellung 1 und Stellung 2.</p>`,
      teil:{type:'mcq',title:'Woran erkennt ihr die Probe?',q:'Alle Peaks außer P1 wandern beim Höherfahren nach rechts. Woran erkennt ihr trotzdem, welcher Teil zur Probe gehört?',o:[
-       {t:'An einem Abstand zwischen zwei Peaks, der gleich bleibt.',ok:1,fb:'Genau: Der Materialweg ändert sich beim Verschieben nicht.'},
+       {t:'An einem Abstand, der gleich bleibt.',ok:1,fb:'Genau: Der Materialweg ändert sich beim Verschieben nicht.'},
        {t:'Am Peak, der am weitesten nach rechts wandert.',fb:'P2, P3 und P4 wandern gleich weit. Entscheidend sind die Abstände.'},
        {t:'Am höchsten Peak auf dem ganzen Bildschirm.',fb:'Die Höhe hängt von vielen Dingen ab. Die Laborregel spricht von Abständen.'},
        {t:'Am Peak, der beim Verschieben ganz verschwindet.',fb:'Beim Verschieben verschwindet kein Peak, alle wandern mit.'}]}},
-  gemeinsam:{type:'decide',wechsel:'Tabelle → Text',title:'Die vier Peaks',text:`${OP('Ordnet')} jeden Peak zu. Nutzt beide Tabellen und die Laborregel.`,
-    actions:['Sendesignal','Oberflächenecho','Rückwandecho'],
-    cards:[{title:'P1',ans:0,fb:['','P1 steht in beiden Stellungen bei 0 µs.','P1 steht in beiden Stellungen bei 0 µs.'],okfb:'Bleibt bei 0 stehen: Sendesignal.'},
-           {title:'P2',ans:1,fb:['P2 wandert von 33,78 µs auf 40,54 µs.','','Der Abstand P1 → P2 wächst. Laut Regel gehört er zum Wasser.'],okfb:'Der Abstand zu P1 wächst mit dem Wasserweg: Oberflächenecho.'},
-           {title:'P3',ans:2,fb:['P3 wandert mit.','Der Abstand P2 → P3 bleibt 7,41 µs. Laut Regel gehört er zur Probe.',''],okfb:'7,41 µs hinter P2 in beiden Stellungen: erstes Rückwandecho.'},
-           {title:'P4',ans:2,fb:['P4 wandert mit.','P4 bleibt 7,41 µs hinter P3, also in der Probe.',''],okfb:'Noch einmal 7,41 µs: zweites Rückwandecho.'}]},
-  hints:['Stellung 1 und Stellung 2 nennen ihre Abstände, die Laborregel sagt, was sie bedeuten.','Welcher Abstand wächst, welcher bleibt?','P1 → P2 wächst (Wasser), P2 → P3 bleibt (Probe).']},
- {type:'team',title:'Wie dick, wie hoch?',text:'Berechnet gemeinsam die Dicke der Kunststoffplatte und den Wasserabstand in Stellung 1.',
-  A:{info:()=>`<p><b>Stellung 1:</b></p>${TW_TAB(TW_PART1)}<p class="tip">Aus der ersten Aufgabe wisst ihr: P2 ist das Oberflächenecho, P3 das erste Rückwandecho.</p>`,
-     teil:{type:'calc',title:'Die zwei Zeiten',text:`${OP('Lies ab')}, wann in Stellung 1 das Oberflächenecho und das erste Rückwandecho erscheinen.`,
-       rows:[{pre:K('t_{OE}='),ans:33.78,tol:.01,u:'µs',traps:[[0,'Das ist das Sendesignal P1.']]},
-             {pre:K('t_{RW}='),ans:41.19,tol:.01,u:'µs',traps:[[48.6,'Das ist das zweite Rückwandecho P4.']]}]}},
-  B:{info:()=>`<p>Deine Formelkarte:</p>${KD('d=\\dfrac{c_M\\cdot\\Delta t}{2}')}${KD('s=\\dfrac{c_W\\cdot t_{OE}}{2}')}<p class="tip">${K('1\\,\\mu\\text{s}=10^{-6}\\,\\text{s}')}. Die Zeiten kennt die Messung, die Geschwindigkeiten das Datenblatt.</p>`,
-     teil:{type:'mcq',title:'Welche Zeit für die Dicke?',q:`Welche Zeit setzt ihr für ${K('\\Delta t')} in ${K('d=c_M\\cdot\\Delta t/2')} ein?`,o:[
-       {t:'Den Abstand vom Oberflächenecho bis zum ersten Rückwandecho.',ok:1,fb:'Genau: Nur diese Zeit gehört allein zum Materialweg.'},
-       {t:'Die ganze Zeit vom Sendesignal bis zum ersten Rückwandecho.',fb:'Darin steckt auch der Wasserweg. Das wäre viel zu dick.'},
-       {t:'Die Zeit vom Sendesignal bis zum Oberflächenecho.',fb:'Das ist der Wasseranteil. Er gehört zu s, nicht zu d.'},
-       {t:'Die Summe aus Oberflächenecho und erstem Rückwandecho.',fb:'Eine Summe enthält den Wasserweg sogar doppelt.'}]}},
-  C:{info:()=>`<div class="merke"><b>Datenblatt:</b> Wasser bei 20 °C: ${K('c_W=1480\\,\\text{m/s}')}. Kunststoffplatte: ${K('c_M=2700\\,\\text{m/s}')}. Wassertemperatur bei der Messung: 20 °C.</div><p class="tip">Die Zeiten kennt die Messung, die Formeln Stellung 2.</p>`,
-     teil:{type:'mcq',title:'Warum die Temperatur?',q:'Warum steht die Wassertemperatur auf dem Datenblatt?',o:[
-       {t:'Weil die Schallgeschwindigkeit im Wasser von der Temperatur abhängt.',ok:1,fb:'Genau: Nur bei der angegebenen Temperatur passt c_W = 1480 m/s.'},
-       {t:'Weil die Platte im warmen Wasser deutlich dicker wird.',fb:'Das ist bei einigen Grad nicht messbar. Wichtig ist c_W.'},
-       {t:'Weil der Prüfkopf nur bei genau 20 °C ein Echo sendet.',fb:'Der Prüfkopf sendet bei jeder Temperatur.'},
-       {t:'Weil die Temperatur die Höhe aller Peaks festlegt.',fb:'Auf der Karte geht es um Zeiten, nicht um Höhen.'}]}},
-  gemeinsam:{type:'calc',title:'Dicke und Wasserabstand',text:`${OP('Berechnet')} den Abstand ${K('\\Delta t')}, die Dicke ${K('d')} der Kunststoffplatte und den Wasserabstand ${K('s')} in Stellung 1.`,
-    rows:[{pre:K('\\Delta t='),ans:7.41,tol:.01,u:'µs',traps:[[41.19,'Das ist t_RW. Ziehe t_OE ab.'],[74.97,'Abziehen, nicht addieren.']]},
-          {pre:K('d='),ans:10.0,tol:.05,u:'mm',traps:[[20.0,'Faktor 2 vergessen.'],[55.6,'Mit t_RW gerechnet. Darin steckt der Wasserweg.'],[5.48,'Mit c_W gerechnet. In der Platte gilt c_M = 2700 m/s.']]},
-          {pre:K('s='),ans:25.0,tol:.05,u:'mm',traps:[[50.0,'Faktor 2 vergessen: 33,78 µs sind hin und zurück.'],[45.6,'Mit c_M gerechnet. Im Wasser gilt c_W = 1480 m/s.']]}],
-    after:`Die Platte ist ${K('10{,}0\\,\\text{mm}')} dick, der Prüfkopf stand in Stellung 1 ${K('25{,}0\\,\\text{mm}')} über ihr. Kontrolle: In Stellung 2 ergibt sich ${K('30{,}0\\,\\text{mm}')}, also genau 5,0 mm mehr.`,
-    einfach:{text:`${OP('Berechnet')} drei Werte: den Abstand Δt zwischen Oberflächenecho und Rückwandecho, dann die Dicke d mit c_M, dann den Wasserabstand s mit c_W.`}},
-  hints:['Die Messung nennt die Zeiten, die Formelkarte die Formeln, das Datenblatt die Geschwindigkeiten.','Δt = t_RW − t_OE, dann d mit c_M und s mit c_W.','d = 2700 m/s · 7,41 · 10⁻⁶ s : 2 und s = 1480 m/s · 33,78 · 10⁻⁶ s : 2.']}
+  gemeinsam:{type:'calc',wechsel:'Tabelle → Zahl',title:'Zuordnen und Dicke',text:`${OP('Ordnet')} zuerst mit der Laborregel zu: Welcher Peak ist in Stellung 1 das Oberflächenecho, welcher das erste Rückwandecho? ${OP('Berechnet')} dann den Abstand ${K('\\Delta t')} der beiden und die Dicke ${K('d')} der Kunststoffplatte.`,
+    rows:[{pre:'Oberflächenecho in Stellung 1: '+K('t_{OE}='),ans:33.78,tol:.01,u:'µs',traps:[[0,'Das ist das Sendesignal P1. Es bleibt bei 0 µs stehen.'],[41.19,'Das ist P3. Sein Abstand zu P2 bleibt gleich, er gehört zur Probe.'],[40.54,'Das ist das Oberflächenecho in Stellung 2. Gefragt ist Stellung 1.']]},
+          {pre:K('\\Delta t='),ans:7.41,tol:.01,u:'µs',traps:[[41.19,'Das ist t_RW. Ziehe t_OE ab.'],[74.97,'Abziehen, nicht addieren.'],[33.78,'Das ist der Abstand P1 → P2. Er wächst beim Verschieben und gehört zum Wasser.']]},
+          {pre:K('d='),ans:10.0,tol:.05,u:'mm',traps:[[20.0,'Faktor 2 vergessen.'],[55.6,'Mit t_RW gerechnet. Darin steckt der Wasserweg.'],[5.48,'Mit c_W gerechnet. In der Platte gilt c_M = 2700 m/s.']]}],
+    after:`P2 ist das Oberflächenecho, P3 und P4 sind Rückwandechos. ${K('d=\\dfrac{2700\\,\\text{m/s}\\cdot 7{,}41\\cdot 10^{-6}\\,\\text{s}}{2}\\approx 10{,}0\\,\\text{mm}')}. Kontrolle: Stellung 2 liefert denselben Abstand von 7,41 µs.`,
+    einfach:{text:`${OP('Berechnet')} drei Werte: die Zeit des Oberflächenechos in Stellung 1, dann den Abstand Δt bis zum ersten Rückwandecho, dann die Dicke d mit c_M.`}},
+  hints:['Die Messungen nennen die Zeiten, die Laborregel sagt, was die Abstände bedeuten.','P1 → P2 wächst (Wasser), P2 → P3 bleibt (Probe). Also ist P2 das Oberflächenecho.','d = 2700 m/s · 7,41 · 10⁻⁶ s : 2.']}
 ]},
-/* ===== 6 Gegner 2 ===== */
-{title:'Gegner 2: Die Laborleitung',tag:'Aufgabenblock 2',sub:'A-Bild lesen, Fehler finden, Peaks deuten',badge:'💼 Echo-Profi',hour:H2,short:'Laborleitung',rankUp:'Prüftechniker',
- boss:{name:'Frau Brandes',role:'Laborleitung: „Ich unterschreibe nur, was stimmt.“',ava:'🤨',bar:'Skepsis',win:'Frau Brandes ist überzeugt!'},steps:[
- {type:'info',html:()=>person(`<p>Hier ist ein A-Bild einer Aluminiumplatte aus der Nachtschicht. Bevor ich eure Laborkarte unterschreibe, will ich sehen, dass ihr es lesen könnt. Drei Aufgaben.</p>`,BOSS2)+
-   `<div class="fig">${TW_ABILD([{t:0,a:100,l:'P1'},{t:TW_G2.oe,a:85,l:'P2'},{t:TW_G2.rw,a:48,l:'P3'}],{h:260})}</div><p class="tip">P2 bei ${TW_US(TW_G2.oe)}, P3 bei ${TW_US(TW_G2.rw)}. Aluminium: ${K('c_M=6320\\,\\text{m/s}')}.</p>`},
- {type:'calc',blatt:'G2',title:'Wie hoch stand der Prüfkopf?',text:`Im A-Bild ist P2 das Oberflächenecho bei ${TW_US(TW_G2.oe)}, P3 das erste Rückwandecho bei ${TW_US(TW_G2.rw)}. ${OP('Berechne')} den Wasserabstand ${K('s')} und den Materialanteil ${K('\\Delta t')}.`,
-  data:()=>`<p>${K('t_{OE}=48{,}65\\,\\mu\\text{s}')}, ${K('t_{RW}=52{,}45\\,\\mu\\text{s}')}, ${K('c_W=1480\\,\\text{m/s}')}</p>${KD('s=\\dfrac{c_W\\cdot t_{OE}}{2}')}`,
-  rows:[{pre:K('s=\\dfrac{c_W\\cdot t_{OE}}{2}='),ans:36.0,tol:.1,u:'mm',traps:[[72.0,'Faktor 2 vergessen: 48,65 µs sind hin und zurück.'],[153.7,'Mit c_M gerechnet. Im Wasser gilt c_W = 1480 m/s.'],[0.036,'Das ist in m. Gib s in mm an.']]},
-        {pre:'Materialanteil '+K('\\Delta t='),ans:3.80,tol:.01,u:'µs',traps:[[52.45,'Das ist die ganze Zeit bis P3. Ziehe P2 ab.'],[101.1,'Abziehen, nicht addieren.']]}],
-  after:'Der Prüfkopf stand 36,0 mm über der Platte. Nur 3,80 µs der Laufzeit gehören zur Probe.',
-  hints:['Der Wasseranteil ist 2s : c_W. Stelle nach s um.','s = 1480 m/s · 48,65 · 10⁻⁶ s : 2.','Δt = 52,45 µs − 48,65 µs.'],
-  recap:[2,2],
-  twin:{type:'calc',title:'Zwilling: anderes A-Bild',text:`Oberflächenecho bei ${K('37{,}84\\,\\mu\\text{s}')}, Rückwandecho bei ${K('42{,}58\\,\\mu\\text{s}')}. ${OP('Berechne')} ${K('s')} und ${K('\\Delta t')}.`,
-   rows:[{pre:K('s='),ans:28.0,tol:.1,u:'mm',traps:[[56.0,'Faktor 2 vergessen.']]},{pre:K('\\Delta t='),ans:4.74,tol:.01,u:'µs',traps:[[42.58,'Ziehe das Oberflächenecho ab.']]}],
-   after:'s ≈ 28,0 mm, Δt = 4,74 µs.'}},
- {type:'fehlersuche',blatt:'G3',title:'Kims Dicke',wer:'Kim',text:`Kim bestimmt aus demselben A-Bild die Dicke der Aluminiumplatte. ${OP('Finde')} den Fehler.`,
+/* ===== 4 Gegner: Die Laborleitung (letzte Aufgabe = Handlungsprodukt Laborkarte) ===== */
+{title:'Gegner: Die Laborleitung',tag:'Aufgabenblock',sub:'A-Bild lesen, Fehler finden, Laborkarte schreiben',badge:'📋 Laborkarte unterschrieben',hour:H1,short:'Laborleitung',rankUp:'Prüftechniker',
+ boss:{name:'Frau Brandes',role:'Laborleitung: „Ich unterschreibe nur, was stimmt.“',ava:'🤨',bar:'Skepsis',win:'Frau Brandes ist überzeugt! Eure Laborkarte LK-W7 hängt am Wasserbad.'},steps:[
+ {type:'info',html:()=>person(`<p>Hier ist ein A-Bild einer Aluminiumplatte aus der Nachtschicht. Bevor ich eure Laborkarte unterschreibe, will ich sehen, dass ihr es lesen könnt. Drei Aufgaben, die letzte ist eure Laborkarte. Überzeugt mich!</p>`,BOSS2)+
+   `<div class="fig">${TW_ABILD([{t:0,a:100,l:'P1'},{t:TW_G2.oe,a:85,l:'P2'},{t:TW_G2.rw,a:48,l:'P3'}],{h:260})}</div><p class="tip">P2 ist das Oberflächenecho bei ${TW_US(TW_G2.oe)}. P3 ist das erste Rückwandecho bei ${TW_US(TW_G2.rw)}. Aluminium: ${K('c_M=6320\\,\\text{m/s}')}.</p>
+   <div class="merke spiel"><b>So funktioniert ein Gegner:</b> Du wählst selbst, mit welcher Aufgabe du anfängst. Jede gelöste Aufgabe senkt die Skepsis. Beim ersten Versuch gibt es bis zu 15 ⭐ pro Aufgabe, nach Fehlern weniger. Hilfen sind immer frei und kosten keine Sterne. Die letzte Hilfe 🔁 Rückblick zeigt dir die passende Aufgabe aus dem Level. Daten und Formeln findest du unter „📂 Gegebene Werte“.</div>`},
+ {type:'mcq',title:'Warmes Wasser',q:`Im Laufe des Tages wird das Wasser wärmer. Der Schall im Wasser wird dadurch etwas schneller, im Stahl bleibt er gleich. Was passiert bei SP-20?`,o:[
+   {t:'Beide Echos kommen etwas früher, ihr Abstand bleibt gleich.',ok:1,fb:'Genau: Nur der Wasseranteil 2s : c_W wird kleiner. Der Materialanteil 2d : c_M ändert sich nicht.'},
+   {t:'Nur das Rückwandecho kommt früher, das andere bleibt stehen.',fb:'Der Wasserweg steckt in beiden Echozeiten. Wird er schneller durchlaufen, kommen beide Echos früher.'},
+   {t:'Beide Echos kommen später, weil Wärme den Schall bremst.',fb:'Die Aufgabe sagt: Der Schall im Wasser wird schneller. Schneller heißt kürzere Laufzeit.'},
+   {t:'Der Abstand der beiden Echos wird kleiner, die Platte wirkt dünner.',fb:'Der Abstand hängt nur von d und c_M ab. Im Stahl bleibt alles gleich.'}],
+  wb:{w:['laufzeitanteil','oberflaechenecho'],s:['Wenn c_W größer wird, …']},
+  einfach:{q:'Das Wasser wird wärmer. Dann ist der Schall im Wasser etwas schneller. Im Stahl ändert sich nichts. Was passiert mit den zwei Echos von SP-20?'},
+  hints:['Welche Formel enthält c_W?','Der Wasseranteil steckt im Oberflächenecho und im Rückwandecho.','Der Materialanteil hängt nur vom Stahl ab.'],
+  recap:[1,5]},
+ {type:'fehlersuche',blatt:'G1',title:'Kims Dicke',wer:'Kim',text:`Kim bestimmt aus demselben A-Bild die Dicke der Aluminiumplatte. ${OP('Finde')} den Fehler.`,
   zeilen:[`Datenblatt: ${K('c_M=6320\\,\\text{m/s}')}`,`${K('d=\\dfrac{c_M\\cdot t_{RW}}{2}')}`,`${K('d=\\dfrac{6320\\,\\text{m/s}\\cdot 52{,}45\\cdot 10^{-6}\\,\\text{s}}{2}\\approx 0{,}166\\,\\text{m}')}`,'Die Platte ist also etwa 166 mm dick.'],
   falsch:1,warum:'In t_RW steckt auch der Wasserweg. Für die Dicke zählt nur der Abstand Δt = 52,45 µs − 48,65 µs = 3,80 µs. Damit ist d ≈ 12,0 mm.',
   fb:{0:'Der Wert für Aluminium stimmt.'},
@@ -2724,61 +2850,91 @@ const LEVELS=[
    {t:K('d=\\dfrac{c_M\\cdot(t_{RW}+t_{OE})}{2}'),fb:'Addieren enthält den Wasserweg sogar doppelt. Gesucht ist der Abstand.'}]},
   einfach:{text:`Kim will die Dicke der Platte ausrechnen. Ein Schritt ist falsch. ${OP('Finde')} die falsche Zeile.`},
   hints:['Welche Zeit gehört nur zur Probe?','In t_RW steckt der Wasserweg mit drin.','Zeile 2 nimmt die ganze Zeit statt des Abstands.'],
-  recap:[4,4]},
- {type:'decide',title:'Ein Peak zu viel',text:`Nach dem Anheben um ${K('4{,}0\\,\\text{mm}')} hat die Nachtschicht vier Peaks notiert. ${OP('Deute')} jeden Peak.`,
+  recap:[2,4]},
+ {type:'calc',bonus:1,verschoben:1,title:'Die Aluminiumplatte AL-25',text:`Brandes: „Aluminiumplatte AL-25, ${K('d=25{,}0\\,\\text{mm}')}, ${K('c_M=6320\\,\\text{m/s}')}, Prüfkopf ${K('40{,}0\\,\\text{mm}')} über der Probe. Wann kommen die Echos?“ ${OP('Berechne')} beide Anteile und ${K('t_{RW}')}.`,
+  data:()=>`<p>${K('s=40{,}0\\,\\text{mm}')}, ${K('d=25{,}0\\,\\text{mm}')}, ${K('c_W=1480\\,\\text{m/s}')}, ${K('c_M=6320\\,\\text{m/s}')}</p>${TW_FORM1()}`,
+  rows:[{pre:'Wasseranteil:',ans:TW_tW(40),tol:.06,u:'µs',traps:[[27.03,'Faktor 2 vergessen.'],[12.66,'Mit c_M gerechnet. Im Wasser gilt c_W = 1480 m/s.']]},
+        {pre:'Materialanteil:',ans:TW_tM(25,TW_AL),tol:.02,u:'µs',traps:[[3.96,'Faktor 2 vergessen.'],[33.78,'Mit c_W gerechnet. In Aluminium gilt c_M = 6320 m/s.']]},
+        {pre:K('t_{RW}='),ans:TW_tW(40)+TW_tM(25,TW_AL),tol:.05,u:'µs',traps:[[54.05,'Das ist das Oberflächenecho. Der Materialanteil fehlt.'],[20.57,'Du hast den ganzen Weg mit c_M gerechnet.'],[30.98,'Faktor 2 vergessen.']]}],
+  after:`Oberflächenecho bei ${TW_US(TW_tW(40))}, Rückwandecho bei ${TW_US(TW_tW(40)+TW_tM(25,TW_AL))}.`,
+  hints:['Gleicher Weg wie bei SP-20, nur andere Werte.','Wasseranteil = 2 · 0,0400 m : 1480 m/s.','Materialanteil = 2 · 0,0250 m : 6320 m/s, dann addieren.'],
+  recap:[1,5],
+  twin:{type:'calc',title:'Zwilling: Aluminiumplatte AL-18',text:`${OP('Berechne')} beide Anteile und ${K('t_{RW}')} für Aluminium mit ${K('d=18{,}0\\,\\text{mm}')} und ${K('s=32{,}0\\,\\text{mm}')}.`,
+   rows:[{pre:'Wasseranteil:',ans:TW_tW(32),tol:.06,u:'µs',traps:[[21.62,'Faktor 2 vergessen.']]},
+         {pre:'Materialanteil:',ans:TW_tM(18,TW_AL),tol:.04,u:'µs',traps:[[2.85,'Faktor 2 vergessen.']]},
+         {pre:K('t_{RW}='),ans:TW_tW(32)+TW_tM(18,TW_AL),tol:.05,u:'µs',traps:[[43.24,'Der Materialanteil fehlt.']]}],
+   after:'43,24 µs + 5,70 µs ≈ 48,94 µs.'}},
+ {type:'decide',bonus:1,verschoben:1,title:'Der Rundgang am Wasserbad',text:`Frau Brandes zeigt dir vier Stellen am Wasserbad. ${OP('Beurteile')} jede Stelle.`,
+  actions:['Stört die Echos','In Ordnung'],
+  cards:[{title:'🫧 Am Prüfkopf hängt eine Luftblase',ans:0,fb:['','Luft wirft fast den ganzen Schall zurück. Das Echo wird schwach oder es gibt zusätzliche Peaks.'],okfb:'Richtig: Blase abstreifen, bevor du misst.'},
+         {title:'🌡️ Das Wasser hat sich seit dem Morgen um einige Grad erwärmt',ans:0,fb:['','Die Schallgeschwindigkeit im Wasser hängt von der Temperatur ab. Mit 1480 m/s gerechnet, stimmen die Zeiten nicht mehr genau.'],okfb:'Richtig: Temperatur notieren und c_W dazu passend wählen.'},
+         {title:'📐 Der Prüfkopf ist um einige Grad gekippt',ans:0,fb:['','Ein schräger Prüfkopf schickt das Echo zur Seite. Das Echo kommt schwächer oder gar nicht zurück.'],okfb:'Richtig: Prüfkopf senkrecht über der Probe ausrichten.'},
+         {title:'📏 Prüfkopf senkrecht, 40 mm über der vollständig untergetauchten Probe',ans:1,fb:['Genau so soll es sein: senkrecht, untergetaucht, mit Wasserweg.',''],okfb:'Richtig: So sieht eine gute Messstellung aus.'}],
+  wb:{w:['koppelmedium','vorlaufstrecke'],s:['… stört, weil …']},
+  hints:['Frage bei jeder Karte: Ändert das den Schallweg oder die Geschwindigkeit?','Luft im Schallweg wirft Schall zurück.','Eine Karte zeigt die richtige Messstellung.'],
+  recap:[1,2]},
+ {type:'calc',bonus:1,verschoben:1,title:'Wie hoch stand der Prüfkopf?',text:`Im A-Bild ist P2 das Oberflächenecho bei ${TW_US(TW_G2.oe)}, P3 das erste Rückwandecho bei ${TW_US(TW_G2.rw)}. ${OP('Berechne')} den Wasserabstand ${K('s')} und den Materialanteil ${K('\\Delta t')}.`,
+  data:()=>`<p>${K('t_{OE}=48{,}65\\,\\mu\\text{s}')}, ${K('t_{RW}=52{,}45\\,\\mu\\text{s}')}, ${K('c_W=1480\\,\\text{m/s}')}</p>${KD('s=\\dfrac{c_W\\cdot t_{OE}}{2}')}`,
+  rows:[{pre:K('s=\\dfrac{c_W\\cdot t_{OE}}{2}='),ans:36.0,tol:.1,u:'mm',traps:[[72.0,'Faktor 2 vergessen: 48,65 µs sind hin und zurück.'],[153.7,'Mit c_M gerechnet. Im Wasser gilt c_W = 1480 m/s.'],[0.036,'Das ist in m. Gib s in mm an.']]},
+        {pre:'Materialanteil '+K('\\Delta t='),ans:3.80,tol:.01,u:'µs',traps:[[52.45,'Das ist die ganze Zeit bis P3. Ziehe P2 ab.'],[101.1,'Abziehen, nicht addieren.']]}],
+  after:'Der Prüfkopf stand 36,0 mm über der Platte. Nur 3,80 µs der Laufzeit gehören zur Probe.',
+  hints:['Der Wasseranteil ist 2s : c_W. Stelle nach s um.','s = 1480 m/s · 48,65 · 10⁻⁶ s : 2.','Δt = 52,45 µs − 48,65 µs.'],
+  recap:[1,5],
+  twin:{type:'calc',title:'Zwilling: anderes A-Bild',text:`Oberflächenecho bei ${K('37{,}84\\,\\mu\\text{s}')}, Rückwandecho bei ${K('42{,}58\\,\\mu\\text{s}')}. ${OP('Berechne')} ${K('s')} und ${K('\\Delta t')}.`,
+   rows:[{pre:K('s='),ans:28.0,tol:.1,u:'mm',traps:[[56.0,'Faktor 2 vergessen.']]},{pre:K('\\Delta t='),ans:4.74,tol:.01,u:'µs',traps:[[42.58,'Ziehe das Oberflächenecho ab.']]}],
+   after:'s ≈ 28,0 mm, Δt = 4,74 µs.'}},
+ {type:'decide',bonus:1,verschoben:1,title:'Peaks deuten',text:`Nach dem Anheben um ${K('4{,}0\\,\\text{mm}')} hat die Nachtschicht vier Peaks notiert. ${OP('Deute')} jeden Peak.`,
   actions:['Sendesignal oder Elektronik','Oberflächenecho','aus der Probe'],
   cards:[{title:'X: vorher 3,00 µs, nachher 3,00 µs',ans:0,fb:['','Das Oberflächenecho müsste mit dem Wasserweg wandern.','Ein Echo aus der Probe wandert mit dem Wasserweg mit.'],okfb:'Richtig: Er bleibt stehen, also hat er keinen Weg durchs Wasser. Er kommt vom Prüfkopf oder der Elektronik.'},
          {title:'Y: vorher 48,65 µs, nachher 54,05 µs',ans:1,fb:['Y wandert um 5,40 µs. Das passt genau zu 2 · 4,0 mm : 1480 m/s.','','Y ist das erste Echo, das wandert. Davor gibt es nichts aus der Probe.'],okfb:'Richtig: Er wandert um 2 · 4,0 mm : 1480 m/s ≈ 5,40 µs. Das ist das Oberflächenecho.'},
          {title:'Z: vorher 50,20 µs, nachher 55,60 µs, immer 1,55 µs hinter Y',ans:2,fb:['Z wandert mit. Er hat einen Weg durchs Wasser.','Es gibt nur eine Oberfläche, und die ist Y.',''],okfb:'Richtig: fester Abstand zu Y, also in der Probe, zwischen Oberseite und Rückwand. Das kann ein innerer Reflektor sein (Etappe 6).'},
          {title:'W: vorher 52,45 µs, nachher 57,85 µs, immer 3,80 µs hinter Y',ans:2,fb:['W wandert mit.','Y ist schon das Oberflächenecho.',''],okfb:'Richtig: das erste Rückwandecho, 3,80 µs hinter Y.'}],
   wb:{w:['verschiebetest','oberflaechenecho'],s:['Der Peak bleibt stehen, also …','Der Abstand zu Y bleibt gleich, also …']},
-  profi:{text:`Verschiebetest mit ${K('\\Delta s=4{,}0\\,\\text{mm}')}. ${OP('Deute')} jeden Peak anhand seiner Verschiebung und seines Abstands zum Oberflächenecho.`},
+  profi:{text:`Verschiebetest mit ${K('\\Delta s=4{,}0\\,\\text{mm}')}. ${OP('Deute')} jeden Peak mit seiner Verschiebung und seinem Abstand zum Oberflächenecho.`},
   hints:['Wandert der Peak überhaupt?','Erwartete Verschiebung durch den Wasserweg: 2 · 4,0 mm : 1480 m/s ≈ 5,4 µs.','Fester Abstand hinter dem Oberflächenecho heißt: in der Probe.'],
-  recap:[4,2]},
+  recap:[2,1]},
+ {type:'fehlersuche',bonus:1,art:'fehlersuche',title:'Toms Abkürzung',wer:'Tom',text:`Tom rechnet für AL-25 (${K('s=40{,}0\\,\\text{mm}')}, ${K('d=25{,}0\\,\\text{mm}')}) die Zeit des Rückwandechos. ${OP('Finde')} den Fehler.`,
+  zeilen:[`Gesamtweg: ${K('2(s+d)=2\\cdot 65{,}0\\,\\text{mm}=0{,}130\\,\\text{m}')}`,`Geschwindigkeit: ${K('c_M=6320\\,\\text{m/s}')} für den ganzen Weg`,`${K('t_{RW}=\\dfrac{0{,}130\\,\\text{m}}{6320\\,\\text{m/s}}\\approx 20{,}6\\,\\mu\\text{s}')}`],
+  falsch:1,warum:'Der Wasserweg 2s braucht c_W = 1480 m/s. Nur der Materialweg 2d läuft mit c_M. Richtig ist 54,05 µs + 7,91 µs ≈ 62,0 µs.',
+  fb:{0:'Der Gesamtweg stimmt: 2 · (40,0 mm + 25,0 mm) = 130 mm.',2:'Die Division ist richtig gerechnet. Der Fehler liegt davor.'},
+  korr:{q:'Wie muss Tom rechnen?',o:[
+   {t:'Wasserweg mit c_W, Materialweg mit c_M, dann addieren',ok:1,fb:'Genau: zwei Anteile mit zwei Geschwindigkeiten.'},
+   {t:'Den ganzen Weg mit c_W rechnen, weil Wasser überwiegt',fb:'Dann wäre der Materialanteil viel zu groß.'},
+   {t:'Das Ergebnis mit 2 malnehmen, damit es passt',fb:'Ein Faktor rettet den falschen Ansatz nicht.'},
+   {t:'Den Mittelwert aus c_W und c_M für alles nehmen',fb:'Ein Mittelwert passt zu keinem der beiden Wege.'}]},
+  hints:['Prüfe jede Zeile: Stimmt der Weg, stimmt die Geschwindigkeit?','Im Wasser ist der Schall viel langsamer als in Aluminium.','Zeile 2 nimmt eine Geschwindigkeit für zwei verschiedene Stoffe.']},
  {type:'calc',bonus:1,art:'transfer',title:'Transfer: Vorlauf aus Kunststoff',text:`Ein anderer Prüfkopf hat statt Wasser einen Vorlaufkörper aus Kunststoff (${K('l=15{,}0\\,\\text{mm}')}, ${K('c_K=2700\\,\\text{m/s}')}). Er sitzt auf SP-20 (Stahl, ${K('d=20{,}0\\,\\text{mm}')}). ${OP('Berechne')}, wann das erste Rückwandecho kommt.`,
   rows:[{pre:'Anteil im Vorlaufkörper:',ans:11.11,tol:.03,u:'µs',traps:[[5.56,'Faktor 2 vergessen.'],[5.07,'Mit der Geschwindigkeit von Stahl gerechnet.']]},
         {pre:K('t_{RW}='),ans:17.87,tol:.05,u:'µs',traps:[[11.11,'Der Materialanteil von SP-20 fehlt noch.'],[8.93,'Faktor 2 vergessen.']]}],
   after:'Gleiches Verfahren: Vorlaufanteil 11,11 µs plus Materialanteil 6,76 µs ≈ 17,87 µs.',
-  hints:['Der Vorlaufkörper spielt dieselbe Rolle wie das Wasser.','Vorlaufanteil = 2 · 0,0150 m : 2700 m/s.','Dazu kommt der Materialanteil 2 · 0,0200 m : 5920 m/s.']}
+  hints:['Der Vorlaufkörper spielt dieselbe Rolle wie das Wasser.','Vorlaufanteil = 2 · 0,0150 m : 2700 m/s.','Dazu kommt der Materialanteil 2 · 0,0200 m : 5920 m/s.']},
+ {type:'cloze',title:'Die Laborkarte LK-W7',text:`${OP('Vervollständige')} die Laborkarte für die nächste Schicht. Nutze eure Ergebnisse aus den Levels und der Partneraufgabe.`,
+  data:()=>`${TW_FORM1()}${TW_FORM2()}`,parts:[
+   ['<b>Rückwandecho:</b> Es kommt nach ',[K('\\dfrac{2s}{c_W}+\\dfrac{2d}{c_M}'),K('\\dfrac{2(s+d)}{c_M}'),K('\\dfrac{2d}{c_M}')],0,'.<br>'],
+   ['<b>Verschiebetest:</b> Fährt man den Prüfkopf höher, ',['wandert das Oberflächenecho, sein Abstand zum Rückwandecho bleibt','bleibt das Oberflächenecho stehen, und nur das Rückwandecho wandert','wächst der Abstand zwischen Oberflächen- und Rückwandecho'],0,'.<br>'],
+   ['<b>Dicke:</b> '+K('d=\\dfrac{c_M\\cdot\\Delta t}{2}')+' mit '+K('\\Delta t')+' = ',[K('t_{RW}-t_{OE}'),K('t_{RW}'),K('t_{RW}+t_{OE}')],0,'.<br>'],
+   ['<b>Vor der Messung:</b> Luftblasen entfernen, Prüfkopf senkrecht ausrichten und die Wassertemperatur notieren, weil ',[K('c_W')+' von ihr abhängt',K('c_M')+' von ihr abhängt','die Probe sonst zu dick wirkt'],0,'.']],
+  okfb:'Die Laborkarte ist fertig. Frau Brandes unterschreibt sie.',doc:TW_doc,
+  einfach:{text:`${OP('Vervollständige')} die Laborkarte. Wähle in jeder Zeile das passende Stück.`},
+  hints:['Beim Rückwandecho kommen Wasserweg und Materialweg zusammen, jeder mit seiner Geschwindigkeit.','Beim Verschieben ändert sich nur der Wasserweg.','Für die Dicke zählt nur die Zeit in der Probe. Die Temperatur ändert die Geschwindigkeit im Wasser.'],recap:[2,4]}
 ]},
-/* ===== 7 Finale ===== */
-{title:'Finale: Die Schichtübergabe',tag:'Handlungsprodukt',sub:'Laborkarte LK-W7 erstellen',badge:'🏁 Laborkarten-Profi',hour:H2,short:'Laborkarte',final:true,rankUp:'Schichtleitung',
- boss:{name:'Die Schichtübergabe',role:'Die Spätschicht wartet auf eure Laborkarte',ava:'📋',bar:'Offene Fragen',win:'Eure Laborkarte LK-W7 hängt am Wasserbad!'},steps:[
- {type:'info',html:()=>person(`<p>Gleich kommt die nächste Schicht, ${nm()}! Jetzt bauen wir aus euren Ergebnissen die <b>Laborkarte LK-W7</b>. Jeder fertige Teil beantwortet eine offene Frage der Spätschicht.</p>`)},
- {type:'cloze',title:'Teil 1: Die Laufzeiten',text:`${OP('Vervollständige')} den Teil der Laborkarte zu den Laufzeiten.`,parts:[
-   ['<b>Oberflächenecho:</b> bei ',[K('\\dfrac{2s}{c_W}'),K('\\dfrac{2d}{c_M}'),K('\\dfrac{2s}{c_M}')],0,'. '],
-   ['<b>Rückwandecho:</b> bei ',[K('\\dfrac{2s}{c_W}+\\dfrac{2d}{c_M}'),K('\\dfrac{2(s+d)}{c_M}'),K('\\dfrac{2d}{c_M}')],0,'. '],
-   ['<b>Abstand der beiden:</b> ',[K('\\dfrac{2d}{c_M}'),K('\\dfrac{2s}{c_W}'),K('s+d')],0,'. Er ändert sich beim Verschieben '],
-   ['',['nicht','stark','nur bei Stahl'],0,'.']],
-  okfb:'Teil 1 der Laborkarte steht.',
-  hints:['Das Oberflächenecho hat nur den Wasserweg hinter sich.','Beim Rückwandecho kommt der Materialweg dazu.','Der Abstand gehört nur zur Probe.']},
- {type:'write',title:'Teil 2: Der Verschiebetest',text:`${OP('Formuliere')} in einem eigenen Satz die Anweisung für den Verschiebetest: Was macht die nächste Schicht, und woran erkennt sie die Echos?`,save:'test',min:30,
-  keys:['höher','hoch','tiefer','verschieb','fahr','wander','abstand','gleich','bleib','oberfläche','rückwand','probe','wasser'],
-  starters:['Fahrt den Prüfkopf','Wenn ihr den Prüfkopf höher fahrt,','Der Peak, dessen Abstand'],
-  wb:{w:['verschiebetest','oberflaechenecho','wasserabstand'],s:['Wenn ihr …, dann …','… gehört zur Probe, weil …']},
-  placeholder:'z. B.: Fahrt den Prüfkopf …',example:'Fahrt den Prüfkopf ein paar Millimeter höher: Das Oberflächenecho wandert mit dem Wasserweg, die Rückwandechos behalten ihren Abstand zum Oberflächenecho, weil der Materialweg gleich bleibt.',
-  okfb:'Klare Anweisung. Sie steht jetzt auf eurer Laborkarte.',missfb:'Eine gute Anweisung sagt, was man am Prüfkopf tut (höher oder tiefer fahren) und worauf man achtet (welcher Abstand bleibt gleich). Möchtest du ergänzen?',
-  hints:['Was macht man mit dem Prüfkopf?','Welcher Abstand ändert sich, welcher bleibt?','Satzanfang: „Fahrt den Prüfkopf etwas höher und achtet auf …“']},
- {type:'selfcheck',title:'Eure Laborkarte LK-W7',text:'Hier ist eure fertige Laborkarte. Prüft sie mit der Checkliste.',doc:TW_doc,copy:TW_docText,checkTitle:'Endkontrolle',
-  items:['Skizze mit Wasserweg 2s und Materialweg 2d getrennt','Formel für das Oberflächenecho mit der Geschwindigkeit im Wasser','Formel für das Rückwandecho mit beiden Laufzeitanteilen','Beispielwerte SP-20 mit Einheit µs','Anweisung für den Verschiebetest in eigenen Worten','Punkte vor der Messung: Luftblasen, Ausrichtung, Temperatur, Nasszone'],
-  okfb:'Alles drin! Tippe auf „Gegner besiegen“ und übergebt die Laborkarte.',
-  hints:['Geht die Karte Zeile für Zeile durch.','Jeder Punkt der Checkliste entspricht einer Zeile.','Hakt erst ab, wenn ihr die Zeile wirklich gefunden habt.']}
+/* ===== 5 Trainingsraum (freiwillig, zählt nicht zur Zeit) ===== */
+{title:'Trainingsraum',tag:'Training',sub:'Freiwillig: Aufgaben mit immer neuen Zahlen',badge:'🏋️ Trainiert',num:'🏋️',icon:'🏋️',hour:H1,short:'Training',training:1,steps:[
+ {type:'training',title:'Trainingsraum: Laufzeiten, Verschiebetest und Dicke',ziel:3,verfahren:TR_VERFAHREN}
 ]},
-/* ===== 8 Quiz ===== */
-{title:'Abschlussquiz',tag:'Quiz',sub:'Fachbegriffe im Kahoot-Stil',badge:'🎯 Begriffs-Profi',num:'🎯',hour:H2,steps:[]}
+/* ===== 6 Quiz ===== */
+{title:'Abschlussquiz',tag:'Quiz',sub:'Fachbegriffe im Kahoot-Stil',badge:'🎯 Begriffs-Profi',num:'🎯',hour:H1,steps:[]}
 ];
 const QUIZ=[
- {q:'Das Oberflächenecho erscheint nach …',o:[{t:'2s : c_W',ok:1},{t:'2d : c_M'},{t:'2s : c_M'},{t:'s : c_W'}],why:'Der Schall läuft den Wasserabstand hin und zurück, mit der Geschwindigkeit im Wasser.'},
  {q:'Der Prüfkopf fährt höher. Der Abstand Oberflächenecho bis Rückwandecho …',o:[{t:'bleibt gleich',ok:1},{t:'wird größer'},{t:'wird kleiner'},{t:'verschwindet'}],why:'Er ist 2d : c_M und hängt nur von der Probe ab.'},
- {q:'Bei der Tauchtechnik ist das Koppelmedium …',o:[{t:'das Wasser',ok:1},{t:'die Luft'},{t:'die Probe'},{t:'das Kabel'}],why:'Das Wasser leitet den Schall ohne Luftspalt vom Prüfkopf zur Probe.'},
- {q:'Netzteil und Verstärker gehören …',o:[{t:'außerhalb der Nasszone',ok:1},{t:'auf den nassen Beckenrand'},{t:'direkt neben den Prüfkopf'},{t:'unter das gefüllte Becken'}],why:'Strom und Wasser werden getrennt, damit nichts kurzschließt.'},
  {transfer:1,q:'Eine Stahlwand im Wasserbad: Abstand Oberflächen- bis Rückwandecho 10,0 µs, c = 5920 m/s. Die Wand ist …',o:[{t:'29,6 mm dick',ok:1},{t:'59,2 mm dick'},{t:'14,8 mm dick'},{t:'2,96 mm dick'}],why:'d = 5920 m/s · 10,0 · 10⁻⁶ s : 2 ≈ 0,0296 m.'},
  {transfer:1,q:'Vorlauf aus Kunststoff (Länge l, Geschwindigkeit c_K) vor Stahl. Das Rückwandecho kommt nach …',o:[{t:'2l : c_K + 2d : c_M',ok:1},{t:'2l : c_M + 2d : c_K'},{t:'2(l + d) : c_M'},{t:'l : c_K + d : c_M'}],why:'Gleiches Verfahren wie beim Wasser: Vorlaufanteil plus Materialanteil.'}
 ];
 /* ==== INHALT ENDE ==== */
 
-CONFIG.ueben=[{"level": 1, "aufgaben": "Aufgabe a, c, d", "text": "Aufgaben des Wassers, Wasserabstand und Plattendicke berechnen"}, {"level": 2, "aufgaben": "Aufgabe e und g", "text": "Laufzeit des Rückwandechos vorhersagen, KI-Rechnung prüfen"}, {"level": 4, "aufgaben": "Aufgabe b und f", "text": "Peaks durch Anheben des Prüfkopfs deuten, Einfluss der Wassertemperatur"}];
+CONFIG.ueben=[{"level": 1, "aufgaben": "Aufgabe a, e und f", "text": "Aufgaben des Wassers, Laufzeit des Rückwandechos vorhersagen, Einfluss der Wassertemperatur"}, {"level": 2, "aufgaben": "Aufgabe b, c und d", "text": "Peaks durch Anheben des Prüfkopfs deuten, Wasserabstand und Plattendicke berechnen"}, {"level": 4, "aufgaben": "Aufgabe g", "text": "Rechnung eines KI-Chatbots zur Dicke prüfen"}];
 CONFIG.coach={"etappe": 7, "n": 4, "url": "../lerncoach/index.html"};
+CONFIG.freigabe={"url": "../freigabe.json", "etappe": 7};
 CONFIG.ansicht="ruhig";
 CONFIG.codeHash="1141535e2aedaa71c97fb7c7dbcbba25deae87e3978a4fe51841eb5c4210a191";delete CONFIG.code;
 start();
