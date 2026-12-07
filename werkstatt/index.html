@@ -257,7 +257,7 @@
   <button type="button" role="tab" data-reiter="hilfe" aria-selected="false"><span class="sym" aria-hidden="true">❓</span>Hilfe</button>
 </nav>
 
-<script type="application/json" id="daten">{"klasse": "13NF", "fach": "Physiktechnik", "titel_mappe": "Mein Wellen-Werkzeugkasten", "form": "seiten", "etappen": [{"nr": 1, "art": "gefuehrt", "titel": "Phasenabstand und Wellenlänge", "werkzeug": "Wellenrechner", "thema": "Für Wellen gilt c = λ · f, die Periodendauer ist T = 1/f. Ultraschall in Luft hat Wellenlängen von wenigen Millimetern.", "erst_selbst": "Berechne für Ultraschall mit f = 40,0 kHz in Luft mit c = 344 m/s die Wellenlänge und die Periodendauer von Hand. Achte auf die Einheiten.", "prompt": "Ein Wellenrechner: Ich gebe die Ausbreitungsgeschwindigkeit c in m/s und die Frequenz f in kHz ein. Die Seite zeigt die Wellenlänge λ in mm und die Periodendauer T in µs.", "probe": "Für c = 344 m/s und f = 40,0 kHz zeigt die Seite λ = 8,6 mm und T = 25 µs.", "ki_falle": "Setzt eine KI 40 statt 40 000 ein, kommt λ = 8,6 m heraus. Prüfe die Größenordnung: Ultraschall in Luft hat Wellenlängen im Millimeterbereich. Dein Werkzeug sollte kHz immer zuerst in Hz umrechnen.", "anregungen": ["Die Phasendifferenz Δφ = 360° · Δx/λ für einen Abstand Δx", "Ein Vergleich von Luft, Wasser und Stahl in einer Tabelle", "Ein Messplan mit sieben Positionen wie im Lernauftrag"]}, {"nr": 2, "art": "gefuehrt", "titel": "Messreihe auswerten und absichern", "werkzeug": "Messreihen-Auswerter", "thema": "Aus mehreren Positionen gleicher Phasenlage bestimmst du λ als Steigung einer Ausgleichsgeraden über alle Punkte. Mit c = λ · f vergleichst du das Ergebnis mit c(ϑ) = 331,3 m/s + 0,606 m/(s·°C) · ϑ.", "erst_selbst": "Bestimme für die Positionen 10,00 cm, 10,86 cm, 11,72 cm und 12,58 cm bei f = 40,0 kHz die Wellenlänge und c von Hand. Berechne den Vergleichswert für 21 °C.", "prompt": "Ein Messreihen-Auswerter: Ich gebe bis zu acht Positionen gleicher Phasenlage in cm ein, dazu die Frequenz in kHz und die Lufttemperatur in °C. Die Seite bestimmt die Wellenlänge λ als Steigung einer Ausgleichsgeraden durch alle Punkte, Position über Nummer n. Daraus berechnet sie c = λ · f, den Vergleichswert c(ϑ) = 331,3 m/s + 0,606 m/(s·°C) · ϑ und die relative Abweichung in Prozent.", "probe": "Für 10,00 10,86 11,72 12,58 cm bei 40,0 kHz und 21 °C zeigt die Seite λ = 0,86 cm, c = 344 m/s, den Vergleichswert 344,0 m/s und eine Abweichung von etwa 0,008 %.", "ki_falle": "Eine KI nimmt oft nur zwei benachbarte Positionen. Dann zählt nur ein Abstand, und ein einzelner Messfehler wirkt voll. Mit der Steigung über alle Punkte nutzt du die ganze Messreihe. Prüfe außerdem, ob die KI cm vor der Rechnung in m umrechnet.", "anregungen": ["Mehrere Messreihen speichern und vergleichen", "Die Temperatur aus der gemessenen Schallgeschwindigkeit zurückrechnen", "Die Ergebnisse als Text für das Laborprotokoll ausgeben"]}, {"nr": 3, "art": "offen", "titel": "Impuls, Echo und halber Laufweg", "thema": "Ein Echo kehrt nach Hin- und Rückweg zurück. Für den Abstand zum Reflektor gilt deshalb s = c · Δt/2.", "erst_selbst": "Ein Echo kommt nach Δt = 2,0 ms zurück. Berechne von Hand den Abstand zum Reflektor in Luft mit c = 344 m/s.", "probe": "s = 344 · 0,0020/2 = 0,344 m.", "anregungen": ["Ein Echolot-Rechner für Abstand oder Laufzeit", "Eine Animation von Burst und Echo, bei der man den Reflektor verschiebt", "Eine Prüfhilfe, ob ein Signal mit dem Reflektor wandert oder Übersprechen ist"], "ki_falle": "KIs vergessen gern den Faktor 1/2. Bei Δt = 2,0 ms in Luft mit c = 344 m/s ergibt sich dann 0,688 m statt 0,344 m."}, {"nr": 4, "art": "offen", "titel": "Kalibriergerade und Zeitversatz", "thema": "Das Modell Δt = (2/c) · s + t₀ hat einen Zeitoffset t₀. Aus der Steigung m folgt c = 2/m, korrigiert gilt s = c · (Δt − t₀)/2.", "erst_selbst": "Gegeben sind die Messpaare s = 0,10 m mit Δt = 0,68 ms, s = 0,20 m mit Δt = 1,26 ms und s = 0,30 m mit Δt = 1,84 ms. Bestimme von Hand die Steigung m, den Zeitoffset t₀ und c = 2/m.", "probe": "m = 5,8 ms/m, t₀ = 0,10 ms und c = 2/m ≈ 345 m/s. Die Gerade geht nicht durch den Ursprung.", "anregungen": ["Ein Kalibrierwerkzeug: Messpaare eingeben, Ausgleichsgerade, c und t₀ erscheinen", "Ein Residuendiagramm, das Muster sichtbar macht", "Ein Abstandsrechner, der t₀ automatisch abzieht"], "ki_falle": "KIs legen die Ausgleichsgerade gern durch den Ursprung. Dann steckt t₀ in der Steigung, und c wird falsch. Prüfe, ob dein Werkzeug einen Achsenabschnitt ausgibt."}, {"nr": 5, "art": "offen", "titel": "A-Bild, Koppelung und K1-Justierung", "thema": "Die akustische Impedanz ist Z = ρ · c. Bei senkrechtem Einfall wird der Anteil R = ((Z₂ − Z₁)/(Z₂ + Z₁))² der Intensität reflektiert.", "erst_selbst": "Berechne von Hand den Reflexionsgrad R für Wasser mit Z₁ ≈ 1,48 · 10⁶ kg/(m²s) an Stahl mit Z₂ ≈ 46 · 10⁶ kg/(m²s).", "probe": "R = ((46 − 1,48)/(46 + 1,48))² ≈ 0,88. Ohne das Quadrat käme 0,94 heraus.", "anregungen": ["Ein Reflexionsrechner mit Werkstoffliste", "Ein Balkendiagramm, das zeigt, warum ein Luftspalt fast alles reflektiert", "Ein A-Bild-Simulator mit Echos an bekannten Wegen"], "ki_falle": "KIs lassen beim Reflexionsgrad gern das Quadrat weg. Für Wasser mit Z ≈ 1,48 · 10⁶ kg/(m²s) an Stahl mit Z ≈ 46 · 10⁶ kg/(m²s) ergibt sich dann 0,94 statt etwa 0,88."}, {"nr": 6, "art": "offen", "titel": "Dicke, Material und Reflektorlage", "thema": "Zwischen zwei Rückwandechos läuft der Schall einmal hin und zurück durch die Probe. Daraus folgen c = 2d/Δt und d = c · Δt/2.", "erst_selbst": "Zwei Rückwandechos einer Stahlprobe liegen Δt = 10,0 µs auseinander. Berechne von Hand die Dicke d mit c = 5900 m/s.", "probe": "d = 5900 · 10,0 · 10⁻⁶/2 = 0,0295 m = 29,5 mm.", "anregungen": ["Ein Dickenrechner mit Werkstoffliste", "Ein Werkstoff-Detektor: aus d und Δt die Schallgeschwindigkeit und passende Werkstoffe", "Eine Anzeige für einen inneren Reflektor mit seiner Tiefe"], "ki_falle": "KIs nehmen gern die Zeit des ersten Rückwandechos statt des Abstands zweier Echos. Dann steckt die Vorlaufzeit in der Rechnung, und d wird zu groß."}, {"nr": 7, "art": "offen", "titel": "Wasserweg und Echos trennen", "thema": "In Tauchtechnik gilt für das erste Rückwandecho t_RW = 2s/c_W + 2d/c_M. Der Abstand zwischen Oberflächen- und Rückwandecho hängt nur von der Probe ab.", "erst_selbst": "Berechne von Hand die Laufzeit des ersten Rückwandechos für s = 30 mm Wasser mit 1480 m/s und d = 20 mm Stahl mit 5900 m/s.", "probe": "t_RW = 2 · 0,030/1480 + 2 · 0,020/5900 ≈ 47,3 µs.", "anregungen": ["Ein Echoplaner, der Oberflächen- und Rückwandechos auf einer Zeitachse einzeichnet", "Ein Schieberegler für den Wasserabstand s, bei dem nur das Oberflächenecho wandert", "Ein Rechner für die Probendicke aus dem Echoabstand"], "ki_falle": "KIs setzen für beide Wege dieselbe Schallgeschwindigkeit ein. Bei s = 30 mm Wasser mit 1480 m/s und d = 20 mm Stahl mit 5900 m/s ist t_RW ≈ 47,3 µs. Mit 1480 m/s für beide Wege kämen 67,6 µs heraus."}]}</script>
+<script type="application/json" id="daten">{"klasse": "13NF", "fach": "Physiktechnik", "titel_mappe": "Mein Wellen-Werkzeugkasten", "form": "seiten", "etappen": [{"nr": 1, "art": "gefuehrt", "titel": "Phasenabstand und Wellenlänge", "werkzeug": "Wellenrechner", "thema": "Für Wellen gilt c = λ · f, die Periodendauer ist T = 1/f. Ultraschall in Luft hat Wellenlängen von wenigen Millimetern.", "erst_selbst": "Berechne für Ultraschall mit f = 40,0 kHz in Luft mit c = 344 m/s die Wellenlänge und die Periodendauer von Hand. Achte auf die Einheiten.", "prompt": "Ein Wellenrechner: Ich gebe die Ausbreitungsgeschwindigkeit c in m/s und die Frequenz f in kHz ein. Die Seite zeigt die Wellenlänge λ in mm und die Periodendauer T in µs.", "probe": "Für c = 344 m/s und f = 40,0 kHz zeigt die Seite λ = 8,6 mm und T = 25 µs.", "ki_falle": "Setzt eine KI 40 statt 40 000 ein, kommt λ = 8,6 m heraus. Prüfe die Größenordnung: Ultraschall in Luft hat Wellenlängen im Millimeterbereich. Dein Werkzeug sollte kHz immer zuerst in Hz umrechnen.", "anregungen": ["Die Phasendifferenz Δφ = 360° · Δx/λ für einen Abstand Δx", "Ein Vergleich von Luft, Wasser und Stahl in einer Tabelle", "Ein Messplan mit sieben Positionen wie im Lernauftrag"]}, {"nr": 2, "art": "gefuehrt", "titel": "Messreihe auswerten und absichern", "werkzeug": "Messreihen-Auswerter", "thema": "Aus mehreren Positionen gleicher Phasenlage bestimmst du λ als Steigung einer Ausgleichsgeraden über alle Punkte. Mit c = λ · f vergleichst du das Ergebnis mit c(ϑ) = 331,3 m/s + 0,606 m/(s·°C) · ϑ.", "erst_selbst": "Bestimme für die Positionen 10,00 cm, 10,86 cm, 11,72 cm und 12,58 cm bei f = 40,0 kHz die Wellenlänge und c von Hand. Berechne den Vergleichswert für 21 °C.", "prompt": "Ein Messreihen-Auswerter: Ich gebe bis zu acht Positionen gleicher Phasenlage in cm ein, dazu die Frequenz in kHz und die Lufttemperatur in °C. Die Seite bestimmt die Wellenlänge λ als Steigung einer Ausgleichsgeraden durch alle Punkte, Position über Nummer n. Daraus berechnet sie c = λ · f, den Vergleichswert c(ϑ) = 331,3 m/s + 0,606 m/(s·°C) · ϑ und die relative Abweichung in Prozent.", "probe": "Für 10,00 10,86 11,72 12,58 cm bei 40,0 kHz und 21 °C zeigt die Seite λ = 0,86 cm, c = 344 m/s, den Vergleichswert 344,0 m/s und eine Abweichung von etwa 0,008 %.", "ki_falle": "Eine KI nimmt oft nur zwei benachbarte Positionen. Dann zählt nur ein Abstand, und ein einzelner Messfehler wirkt voll. Mit der Steigung über alle Punkte nutzt du die ganze Messreihe. Prüfe außerdem, ob die KI cm vor der Rechnung in m umrechnet.", "anregungen": ["Mehrere Messreihen speichern und vergleichen", "Die Temperatur aus der gemessenen Schallgeschwindigkeit zurückrechnen", "Die Ergebnisse als Text für das Laborprotokoll ausgeben"]}, {"nr": 3, "art": "offen", "titel": "Impuls, Echo und halber Laufweg", "thema": "Ein Echo kehrt nach Hin- und Rückweg zurück. Für den Abstand zum Reflektor gilt deshalb s = c · Δt/2.", "erst_selbst": "Ein Echo kommt nach Δt = 2,0 ms zurück. Berechne von Hand den Abstand zum Reflektor in Luft mit c = 344 m/s.", "probe": "s = 344 · 0,0020/2 = 0,344 m.", "anregungen": ["Ein Echolot-Rechner für Abstand oder Laufzeit", "Eine Animation von Burst und Echo, bei der man den Reflektor verschiebt", "Eine Prüfhilfe, ob ein Signal mit dem Reflektor wandert oder Übersprechen ist"], "ki_falle": "KIs vergessen gern den Faktor 1/2. Bei Δt = 2,0 ms in Luft mit c = 344 m/s ergibt sich dann 0,688 m statt 0,344 m."}, {"nr": 4, "art": "offen", "titel": "Kalibriergerade und Zeitversatz", "thema": "Das Modell Δt = (2/c) · s + t₀ hat einen Zeitoffset t₀. Aus der Steigung m folgt c = 2/m, korrigiert gilt s = c · (Δt − t₀)/2.", "erst_selbst": "Gegeben sind die Messpaare s = 0,10 m mit Δt = 0,68 ms, s = 0,20 m mit Δt = 1,26 ms und s = 0,30 m mit Δt = 1,84 ms. Bestimme von Hand die Steigung m, den Zeitoffset t₀ und c = 2/m.", "probe": "m = 5,8 ms/m, t₀ = 0,10 ms und c = 2/m ≈ 345 m/s. Die Gerade geht nicht durch den Ursprung.", "anregungen": ["Ein Kalibrierwerkzeug: Messpaare eingeben, Ausgleichsgerade, c und t₀ erscheinen", "Ein Residuendiagramm, das Muster sichtbar macht", "Ein Abstandsrechner, der t₀ automatisch abzieht"], "ki_falle": "KIs legen die Ausgleichsgerade gern durch den Ursprung. Dann steckt t₀ in der Steigung, und c wird falsch. Prüfe, ob dein Werkzeug einen Achsenabschnitt ausgibt."}, {"nr": 5, "art": "offen", "titel": "A-Bild, Koppelung und K1-Justierung", "thema": "Die akustische Impedanz ist Z = ρ · c. Bei senkrechtem Einfall wird der Anteil R = ((Z₂ − Z₁)/(Z₂ + Z₁))² der Intensität reflektiert.", "erst_selbst": "Berechne von Hand den Reflexionsgrad R für Wasser mit Z₁ ≈ 1,48 · 10⁶ kg/(m²s) an Stahl mit Z₂ ≈ 46 · 10⁶ kg/(m²s).", "probe": "R = ((46 − 1,48)/(46 + 1,48))² ≈ 0,88. Ohne das Quadrat käme 0,94 heraus.", "anregungen": ["Ein Reflexionsrechner mit Werkstoffliste", "Ein Balkendiagramm, das zeigt, warum ein Luftspalt fast alles reflektiert", "Ein A-Bild-Simulator mit Echos an bekannten Wegen"], "ki_falle": "KIs lassen beim Reflexionsgrad gern das Quadrat weg. Für Wasser mit Z ≈ 1,48 · 10⁶ kg/(m²s) an Stahl mit Z ≈ 46 · 10⁶ kg/(m²s) ergibt sich dann 0,94 statt etwa 0,88."}, {"nr": 6, "art": "offen", "titel": "Dicke, Material und Reflektorlage", "thema": "Zwischen zwei Rückwandechos läuft der Schall einmal hin und zurück durch die Probe. Daraus folgen c = 2d/Δt und d = c · Δt/2.", "erst_selbst": "Zwei Rückwandechos einer Stahlprobe liegen Δt = 10,0 µs auseinander. Berechne von Hand die Dicke d mit c = 5900 m/s.", "probe": "d = 5900 · 10,0 · 10⁻⁶/2 = 0,0295 m = 29,5 mm.", "anregungen": ["Ein Dickenrechner mit Werkstoffliste", "Ein Werkstoff-Detektor: aus d und Δt die Schallgeschwindigkeit und passende Werkstoffe", "Eine Anzeige für einen inneren Reflektor mit seiner Tiefe"], "ki_falle": "KIs nehmen gern die Zeit des ersten Rückwandechos statt des Abstands zweier Echos. Dann steckt die Vorlaufzeit in der Rechnung, und d wird zu groß."}, {"nr": 7, "art": "offen", "titel": "Wasserweg und Echos trennen", "thema": "In Tauchtechnik gilt für das erste Rückwandecho t_RW = 2s/c_W + 2d/c_M. Der Abstand zwischen Oberflächen- und Rückwandecho hängt nur von der Probe ab.", "erst_selbst": "Berechne von Hand die Laufzeit des ersten Rückwandechos für s = 30 mm Wasser mit 1480 m/s und d = 20 mm Stahl mit 5900 m/s.", "probe": "t_RW = 2 · 0,030/1480 + 2 · 0,020/5900 ≈ 47,3 µs.", "anregungen": ["Ein Echoplaner, der Oberflächen- und Rückwandechos auf einer Zeitachse einzeichnet", "Ein Schieberegler für den Wasserabstand s, bei dem nur das Oberflächenecho wandert", "Ein Rechner für die Probendicke aus dem Echoabstand"], "ki_falle": "KIs setzen für beide Wege dieselbe Schallgeschwindigkeit ein. Bei s = 30 mm Wasser mit 1480 m/s und d = 20 mm Stahl mit 5900 m/s ist t_RW ≈ 47,3 µs. Mit 1480 m/s für beide Wege kämen 67,6 µs heraus."}, {"nr": 8, "art": "offen", "titel": "Winkelprüfkopf und Schallweggeometrie", "thema": "Der Winkelprüfkopf schickt den Schall schräg ins Bauteil. Den Winkel α misst du immer zur Normalen. Bis zur Rückwand gilt w = d/cos α und x½ = d·tan α, der volle Sprungabstand ist p = 2d·tan α.", "erst_selbst": "Berechne von Hand für eine Platte mit d = 20 mm und α = 60° den Schallweg w bis zur Rückwand, die Projektion x½ und den Sprungabstand p.", "probe": "w = 20 mm/cos 60° = 40,0 mm, x½ = 20 mm · tan 60° ≈ 34,6 mm, p = 2 · 20 mm · tan 60° ≈ 69,3 mm.", "anregungen": ["Ein Rechner, der aus Plattendicke und Winkel den Schallweg w, die Projektion x½ und den Sprungabstand p ausgibt", "Eine Skizze mit Schieberegler für den Winkel, in der der Strahl an der Rückwand reflektiert wird", "Eine Erklärkarte für Mitschüler, die zeigt, warum der Winkel zur Normalen gemessen wird"], "ki_falle": "KIs messen den Winkel oft zur Oberfläche statt zur Normalen. Bei d = 20 mm und α = 60° ist p ≈ 69,3 mm. Mit 30° zur Oberfläche gerechnet kämen nur 23,1 mm heraus."}]}</script>
 <script>
 (function () {
   "use strict";
@@ -399,12 +399,15 @@
   }
 
   /* ---------- Status ---------- */
+  function altNr(nr) { return (D.altmappe || []).indexOf(nr) >= 0; }
+  function altDa() { return !!(D.altmappe && S.alt && S.alt.code); }
   function status(nr) {
     var s = S.seiten[String(nr)];
-    if (!s) return { gebaut: false, geprueft: false, kicheck: false };
+    var code = (s && s.code) || (altNr(nr) && altDa());
+    if (!s) return { gebaut: !!code, geprueft: false, kicheck: false };
     return {
-      gebaut: !!s.code,
-      geprueft: !!s.code && s.notiz.ok && s.notiz.probe.trim().length >= 10,
+      gebaut: !!code,
+      geprueft: !!code && s.notiz.ok && s.notiz.probe.trim().length >= 10,
       kicheck: s.notiz.fehler.trim().length >= 10
     };
   }
@@ -448,6 +451,41 @@
       }).join("") + '<button type="button" class="egal" data-farbe="" aria-pressed="' + (!S.farbe) + '">egal</button></div>';
   }
 
+  /* ---------- Alte Mappe (nur wenn etappen.json "altmappe" nennt) ---------- */
+  function altText() {
+    var n = D.altmappe || [];
+    return n.length === 1 ? "Etappe " + n[0] : "Etappe " + n.slice(0, -1).join(", ") + " und " + n[n.length - 1];
+  }
+  function altImBrowser() {
+    try { var w = localStorage.getItem("ki-werkstatt-" + D.klasse + "-entwurf"); return w && /<html/i.test(w) ? w : ""; } catch (e) { return ""; }
+  }
+  function altHtml() {
+    var h = '<section class="karte" id="altbox"><h2>Alte Mappe übernehmen</h2>';
+    if (altDa()) {
+      h += '<p class="gut">✔ Deine alte Mappe ist übernommen. Sie ist deine Seite für ' + altText() + ". Weiter geht es mit Schritt 4.</p>" +
+        '<div class="knoepfe"><button type="button" class="knopf klein" data-tu="alt-ansehen">Alte Mappe ansehen</button>' +
+        '<label class="knopf klein" for="k-alt">Andere Datei wählen</label></div>';
+    } else {
+      var b = altImBrowser();
+      h += "<p>Du hast " + altText() + " schon in deiner alten Mappe-Datei gebaut. Übernimm sie einmal. Sie wird eine Seite deiner neuen Mappe, und du musst nichts neu bauen.</p>" +
+        '<div class="knoepfe">' + (b ? '<button type="button" class="knopf haupt" data-tu="alt-browser">Aus diesem Browser übernehmen</button>' : "") +
+        '<label class="knopf' + (b ? "" : " haupt") + '" for="k-alt">Alte Datei hochladen</label></div>' +
+        (b ? '<p class="leise">In diesem Browser liegt noch dein letzter Stand aus der alten Werkstatt.</p>' : "") +
+        '<p class="leise">Hast du keine alte Datei, baust du die Etappe mit den Schritten unten neu.</p>';
+    }
+    h += '<input type="file" id="k-alt" accept=".html,.htm,text/html" hidden><p class="meldung" id="alt-meldung" role="status"></p>' +
+      '<div class="vorschau-rahmen" id="alt-rahmen" hidden><div class="vollbild-leiste"><button type="button" class="knopf klein" data-tu="vollbild-aus">Schließen</button></div>' +
+      '<iframe class="vorschau" id="alt-vorschau" title="Alte Mappe" sandbox="allow-scripts allow-modals"></iframe></div>';
+    return h + "</section>";
+  }
+  function setzeAlt(roh) {
+    var code = bereinige(roh || "").trim();
+    if (!/<html|<body|<!doctype/i.test(code)) { var m = $("alt-meldung"); if (m) m.textContent = "Das ist keine HTML-Datei. Wähle deine alte Mappe, zum Beispiel mappe_e02.html."; return false; }
+    S.alt = { code: code, zeit: Date.now() };
+    geaendert(); zeigeEtappe();
+    return true;
+  }
+
   function zeigeEtappe() {
     var et = etappeNr(aktuell);
     if (!et) { $("etappe").innerHTML = '<p class="karte">Noch keine Etappe.</p>'; return; }
@@ -456,12 +494,15 @@
     h += '<p class="leise">Etappe ' + et.nr + (et.art === "gefuehrt" ? ", geführter Einstieg" : ", du wählst selbst") + "</p>";
     h += "<h2>" + esc(et.titel) + "</h2>" + '<div id="haken-oben">' + hakenHtml(et.nr) + "</div>";
     h += "<p>" + esc(et.thema) + "</p></section>";
+    var altHier = altNr(et.nr);
+    if (altHier) h += altHtml();
 
     h += '<section class="karte">';
     // Schritt 1
     h += '<div class="schritt"><span class="nr">1</span><div><h3>Erst selbst rechnen</h3><p>' + esc(et.erst_selbst) + "</p>" +
       '<p class="leise">Auf einen Zettel. Diese Werte brauchst du in Schritt 4.</p></div></div>';
     // Schritt 2
+    if (altHier && altDa()) h += '<details><summary>Trotzdem neu bauen (Schritt 2 und 3)</summary>';
     h += '<div class="schritt"><span class="nr">2</span><div><h3>Bauen lassen</h3>';
     if (et.art === "gefuehrt") h += "<p>Du baust: <strong>" + esc(et.werkzeug) + "</strong></p>";
     else h += ideenHtml(et);
@@ -498,9 +539,11 @@
       '<div class="knoepfe"><button type="button" class="knopf haupt" data-tu="aender-kopieren">Änderung kopieren</button></div>' +
       '<p class="leise">Schick den Prompt im selben Chat ab und füge die Antwort oben wieder ein.</p></div></div>' +
       "</div></div>";
+    if (altHier && altDa()) h += "</details>";
     // Schritt 4
     h += '<div class="schritt"><span class="nr">4</span><div><h3>Prüfen und notieren</h3>' +
       "<p>Probiere deine Seite mit den Werten vom Zettel aus.</p>" +
+      (altHier && altDa() ? '<p class="leise">Aus der alten Mappe kannst du die Tests aus dem Testfeld und die Einträge aus dem Protokoll übernehmen.</p>' : "") +
       "<details><summary>Ergebnis zum Vergleich aufdecken</summary><p>" + esc(et.probe) + "</p>" +
       '<p class="leise">Baust du etwas ohne Rechnung, prüfst du jede Aussage deiner Seite am Skript.</p></details>' +
       '<details><summary>Achtung, KI-Falle</summary><p>' + esc(et.ki_falle) + "</p></details>" +
@@ -592,6 +635,11 @@
     if (e.target.id === "n-ok") { seite(aktuell).notiz.ok = e.target.checked; geaendert(); aktualisiereHaken(); }
     else if (e.target.id === "neuer-chat") aenderAnzeigen(aktuellAenderung);
     else if (e.target.id === "k-laden") ladeMappe(e.target);
+    else if (e.target.id === "k-alt" && e.target.files && e.target.files[0]) {
+      var leser = new FileReader();
+      leser.onload = function () { setzeAlt(String(leser.result)); };
+      leser.readAsText(e.target.files[0]);
+    }
   });
 
   var aktuellAenderung = null;
@@ -676,9 +724,14 @@
       teileMappe();
     } else if (tu === "mappe-ansehen") {
       var mr = $("mappe-rahmen");
-      if (!Object.keys(S.seiten).some(function (k) { return S.seiten[k].code; })) { $("mappe-meldung").textContent = "Noch keine Seite gebaut."; return; }
+      if (!hatSeiten()) { $("mappe-meldung").textContent = "Noch keine Seite gebaut."; return; }
       mr.hidden = false; $("mappe-vorschau").srcdoc = mappeHtml();
       mr.classList.add("vollbild"); document.body.classList.add("vollbild");
+    } else if (tu === "alt-browser") {
+      setzeAlt(altImBrowser());
+    } else if (tu === "alt-ansehen") {
+      $("alt-rahmen").hidden = false; $("alt-vorschau").srcdoc = mitFang(S.alt.code);
+      $("alt-rahmen").classList.add("vollbild"); document.body.classList.add("vollbild");
     } else if (tu === "zur-etappe") {
       waehleEtappe(Number(b.getAttribute("data-nr")), true); zeigeReiter("etappe", true);
     }
@@ -700,7 +753,8 @@
       var s = S.seiten[k];
       if (s.code || s.notiz.probe || s.notiz.fehler) seiten[k] = { code: s.code, notiz: s.notiz };
     });
-    return { werkstatt: "seiten", version: 1, klasse: D.klasse, spitzname: S.spitzname || "", stil: S.stil || null, farbe: S.farbe || null, seiten: seiten };
+    return { werkstatt: "seiten", version: 1, klasse: D.klasse, spitzname: S.spitzname || "", stil: S.stil || null, farbe: S.farbe || null, seiten: seiten,
+      alt: altDa() ? { code: S.alt.code, etappen: D.altmappe } : null };
   }
   function mappeHtml() {
     var daten = mappeDaten();
@@ -708,10 +762,12 @@
     var nrs = Object.keys(daten.seiten).map(Number).sort(function (a, b) { return a - b; });
     var titelVon = function (nr) { var e = etappeNr(nr); return e ? e.titel : "Etappe " + nr; };
     var name = esc(S.spitzname || "Spitzname fehlt");
-    var tabs = nrs.filter(function (n) { return daten.seiten[n].code; }).map(function (n) {
+    var altTitel = daten.alt ? altText() + ": alte Mappe" : "";
+    var tabs = (daten.alt ? '<button type="button" data-zeige="alt">' + esc(altTitel) + "</button>" : "") + nrs.filter(function (n) { return daten.seiten[n].code; }).map(function (n) {
       return '<button type="button" data-zeige="s' + n + '">' + n + ". " + esc(titelVon(n)) + "</button>";
     }).join("") + '<button type="button" data-zeige="logbuch">Logbuch</button>';
-    var teile = nrs.filter(function (n) { return daten.seiten[n].code; }).map(function (n) {
+    var teile = (daten.alt ? '<section id="alt" hidden><h2>' + esc(altTitel) + '</h2><iframe title="Alte Mappe" sandbox="allow-scripts allow-modals" srcdoc="' +
+      esc(daten.alt.code) + '"></iframe></section>' : "") + nrs.filter(function (n) { return daten.seiten[n].code; }).map(function (n) {
       return '<section id="s' + n + '" hidden><h2>Etappe ' + n + ": " + esc(titelVon(n)) + '</h2><iframe title="Etappe ' + n + '" sandbox="allow-scripts allow-modals" srcdoc="' +
         esc(daten.seiten[n].code) + '"></iframe></section>';
     }).join("");
@@ -749,7 +805,7 @@
     return "mappe_" + (D.klasse || "ki") + "_" + d.getFullYear() + "-" + zwei(d.getMonth() + 1) + "-" + zwei(d.getDate()) + ".html";
   }
   function mappeMelden(t) { var m = $("mappe-meldung"); if (m) m.textContent = t; var n = $("meldung"); if (n && aktiverReiter === "etappe") n.textContent = t; }
-  function hatSeiten() { return Object.keys(S.seiten).some(function (k) { return S.seiten[k].code; }); }
+  function hatSeiten() { return altDa() || Object.keys(S.seiten).some(function (k) { return S.seiten[k].code; }); }
   function speichereMappe() {
     if (!hatSeiten()) { mappeMelden("Noch keine Seite gebaut. Es gibt nichts zu speichern."); return; }
     var blob = new Blob([mappeHtml()], { type: "text/html" });
@@ -785,10 +841,16 @@
           S.seiten[k] = { code: x.code || "", versionen: [], notiz: { prompt: (x.notiz || {}).prompt || "", probe: (x.notiz || {}).probe || "", ok: !!(x.notiz || {}).ok, fehler: (x.notiz || {}).fehler || "" } };
         });
         S.spitzname = d.spitzname || ""; if (d.stil) S.stil = d.stil; if (d.farbe) S.farbe = d.farbe;
+        S.alt = d.alt && d.alt.code ? { code: d.alt.code, zeit: Date.now() } : null;
         S.gesichert = Date.now(); S.geaendert = S.gesichert; sichere();
         $("spitzname").value = S.spitzname;
         zeigeMappe(); zeigeEtappe(); zeigeSicherHinweis();
         mappeMelden("Mappe geladen: " + Object.keys(S.seiten).length + " Etappen.");
+      } else if (D.altmappe && /BEREICH: WERKZEUGE/.test(text)) {
+        if (!confirm("Das ist deine alte Mappe aus der KI-Werkstatt. Soll sie deine Seite für " + altText() + " werden?")) return;
+        setzeAlt(text);
+        mappeMelden("Alte Mappe übernommen. Sie zählt als Seite für " + altText() + ".");
+        zeigeMappe();
       } else if (/<html/i.test(text)) {
         if (!confirm("Diese Datei ist eine einzelne Seite. Soll sie die Seite von Etappe " + aktuell + " werden?")) return;
         zeigeReiter("etappe", true);
