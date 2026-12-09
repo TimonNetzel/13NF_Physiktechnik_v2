@@ -55,7 +55,7 @@ var LKZ=(function(){
   return {norm:norm,hash:hash,stimmt:stimmt,angemeldet:angemeldet,merken:merken,abmelden:abmelden,gemerkt:gemerkt};
 })();
 </script>
-  <script>var SEITEN_VERSION = "6af2fd412ecd";</script>
+  <script>var SEITEN_VERSION = "bb2727f77f99";</script>
 
   <!-- Alles Weitere erzeugt _werkzeuge/index_bauen.py. Bitte nicht von Hand ändern. -->
   <style>
@@ -287,6 +287,14 @@ body.beamer .beamer-aus { display: inline-flex; position: fixed; top: 16px; righ
   <main class="rahmen">
     <section class="aktuell" id="aktuell" aria-labelledby="aktuell-titel" hidden></section>
 
+    <section class="lerncoach-box" id="training" aria-labelledby="training-titel" hidden>
+      <div>
+        <h2 id="training-titel">Prüfungstrainer</h2>
+        <p>Fit für die Abschlussprüfung: kurze Runden aus allen Halbjahren, Punkte sammeln und Abzeichen holen.</p>
+      </div>
+      <div class="lerncoach-knoepfe" id="training-knoepfe"></div>
+    </section>
+
     <section class="lerncoach-box" id="lerncoach" aria-labelledby="lerncoach-titel" hidden>
       <div>
         <h2 id="lerncoach-titel">Lerncoach</h2>
@@ -397,7 +405,7 @@ body.beamer .beamer-aus { display: inline-flex; position: fixed; top: 16px; righ
  "klasse": "13NF",
  "fach": "Physiktechnik",
  "schuljahr": "2026/27",
- "erzeugt": "2026-12-07",
+ "erzeugt": "2026-12-09",
  "wochen": [
   {
    "nr": 1,
@@ -682,6 +690,9 @@ body.beamer .beamer-aus { display: inline-flex; position: fixed; top: 16px; righ
    "nr": 8
   }
  ],
+ "training": {
+  "html": "training/index.html"
+ },
  "lerncoach": {
   "html": "lerncoach/index.html",
   "hintergrund": "lerncoach/hintergrund.html"
@@ -794,6 +805,7 @@ body.beamer .beamer-aus { display: inline-flex; position: fixed; top: 16px; righ
 
     var sprung = [];
     if (aktuell) sprung.push('<a href="#aktuell">Diese Etappe</a>');
+    if (d.training) sprung.push('<a href="#training">Prüfungstrainer</a>');
     if (d.lerncoach) sprung.push('<a href="#lerncoach">Lerncoach</a>');
     if (d.werkstatt) sprung.push('<a href="#werkstatt">KI-Werkstatt</a>');
     var projekte = d.projekte || [];
@@ -809,6 +821,11 @@ body.beamer .beamer-aus { display: inline-flex; position: fixed; top: 16px; righ
     var planung = d.planung || [];
     if (planung.length) sprung.push('<a href="#planung">Unterrichtsplanung</a>');
     document.getElementById("sprung").innerHTML = sprung.join("");
+
+    if (d.training) {
+      document.getElementById("training-knoepfe").innerHTML = '<a class="haupt" href="' + esc(d.training.html) + '">Prüfungstrainer öffnen</a>';
+      document.getElementById("training").hidden = false;
+    }
 
     if (d.lerncoach) {
       document.getElementById("lerncoach-knoepfe").innerHTML =
