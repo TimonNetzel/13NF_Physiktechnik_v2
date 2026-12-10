@@ -166,6 +166,7 @@ dialog::backdrop{background:rgba(10,12,25,.55)}
 .tipp{background:var(--akzent-weich);border-radius:14px;padding:12px 14px}
 footer{color:var(--leise);font-size:.88rem;padding:20px 0 40px;text-align:center}
 /* Strahlen */
+.anl-typen dt{font-weight:800;margin-top:.6rem}.anl-typen dd{margin:.15rem 0 0 1.6rem}
 .strahlbild{margin:4px 0 10px;padding:6px;background:var(--flaeche-2);border-radius:14px;color:var(--tinte)}
 .strahlbild svg{display:block;width:100%;height:auto;max-height:360px}
 .strahlwahl{display:flex;flex-direction:column;gap:8px}
@@ -397,7 +398,78 @@ function einstellungenZeigen() {
     sch("auto", "Aufgaben automatisch vorlesen", "Jede neue Aufgabe wird vorgelesen.") +
     '<h3>So funktioniert der Trainer</h3><ul><li>Jede Welt ist ein Halbjahr. Jede Station ist ein Kapitel.</li><li>Eine Runde hat 5 Aufgaben und dauert etwa 10 Minuten.</li>' +
     '<li>Was du falsch hattest, kommt bald wieder. Was du sicher kannst, kommt erst nach ein paar Tagen wieder.</li><li>Der Punktebalken schätzt, wie viele Prüfungspunkte du schon sicher hast. Er ist keine Note.</li></ul>' +
+    '<p><button class="knopf klein" type="button" data-akt="anleitung">📖 Ganze Anleitung lesen</button></p>' +
     '<h3>Neu anfangen</h3><p class="leise">Löscht Punkte, Sterne, Serie und Abzeichen auf diesem Gerät.</p><button class="knopf" type="button" data-akt="zuruecksetzen">Fortschritt löschen</button>');
+}
+
+/* ---------- Anleitung für Schüler ---------- */
+var TYP_TEXT = {
+  wahl: ["🔘", "Antwort wählen", "Eine Antwort ist richtig. Die falschen sind typische Fehler, also lies genau."],
+  mehrfach: ["☑️", "Alle richtigen antippen", "Hier können mehrere Antworten stimmen."],
+  zahl: ["🔢", "Zahl eingeben", "Rechne auf Papier und tippe das Ergebnis ein. Schreibe 0,25 oder 0.25. Zehnerpotenzen gehen als 1,5e-3."],
+  ordnen: ["🪜", "Reihenfolge", "Tippe die Schritte nacheinander an. Ein falscher Schritt lässt sich wieder antippen und herausnehmen."],
+  zuordnen: ["🔗", "Paare bilden", "Tippe links einen Begriff an und rechts das passende Gegenstück."],
+  tabelle: ["🧮", "Tabelle füllen", "Tippe auf ein Feld mit einem Fragezeichen. Jedes Tippen wechselt zwischen 0 und 1."],
+  fehler: ["🔍", "Fehler finden", "Eine Zeile einer Lösung ist falsch. Finde sie. So lernst du, deine eigene Rechnung zu prüfen."],
+  strahl: ["🔦", "Strahlen konstruieren", "Wähle für jeden Strahl den richtigen Weg A, B oder C. Stimmen alle, siehst du das Bild."],
+  ablesen: ["📈", "Diagramm ablesen", "Wähle eine Marke und tippe im Diagramm auf die passende Stelle. Der Wert erscheint sofort."]
+};
+function ansichtAnleitung() {
+  R = null;
+  var gesamt = DATEN.pruefung.gesamtpunkte, boss = Math.ceil(RUNDE_LAENGE.boss * 0.75);
+  var typen = {};
+  Object.keys(AUFG).forEach(function (id) { typen[AUFG[id].typ] = true; });
+  var abschnitt = function (sym, titel, inhalt) { return '<section class="karte"><h2 style="margin-top:0"><span aria-hidden="true">' + sym + "</span> " + titel + "</h2>" + inhalt + "</section>"; };
+  var h = '<p style="margin:0"><a href="#/">← Zur Übersicht</a></p><h1 id="anl-t" tabindex="-1">So funktioniert der Trainer 📖</h1>' +
+    '<p class="leise" style="margin-top:0">Lies die Anleitung einmal in Ruhe. Das dauert etwa 5 Minuten. Mit 🔊 oben kannst du sie dir vorlesen lassen.</p>';
+  h += '<section class="karte tipp"><h2 style="margin-top:0">Dein Ziel 🎯</h2><p>Die ' + esc(DATEN.pruefung.name) + " hat " + gesamt + " Punkte. Für eine 4 brauchst du <b>" + ZIEL + " Punkte</b>.</p>" +
+    "<p>Das schaffst du nicht an einem Abend. Du schaffst es aber mit vielen kurzen Runden. Schon 10 Minuten an drei Tagen pro Woche machen einen großen Unterschied.</p>" +
+    '<p style="margin-bottom:0">Der Trainer merkt sich, was du kannst. Er zeigt dir, wo du noch Punkte holen kannst.</p></section>';
+  h += abschnitt("🚀", "In 3 Schritten loslegen", "<ol><li>Tippe auf der Startseite auf <b>🎲 10-Minuten-Mix</b>.</li><li>Löse die Aufgaben. Nimm ein Blatt Papier und deinen Taschenrechner dazu.</li><li>Am Ende siehst du, was gut lief und was bald wiederkommt.</li></ol><p style=\"margin-bottom:0\">Mehr musst du am Anfang nicht wissen. Alles andere kommt mit der Zeit.</p>");
+  h += abschnitt("🗺️", "Welten und Stationen",
+    "<ul><li>Jede <b>Welt</b> ist ein Halbjahr, zum Beispiel " + esc(txt(WELTEN[0].titel)) + ". Jede <b>Station</b> ist ein Kapitel daraus.</li>" +
+    "<li>Eine Runde in einer Station hat " + RUNDE_LAENGE.station + " Aufgaben. Der Mix hat " + RUNDE_LAENGE.mix + " Aufgaben aus allen Welten.</li>" +
+    "<li>Für jede Station sammelst du bis zu <b>3 Sterne</b> ★★★. Sie zeigen, wie sicher du die Station kannst.</li>" +
+    "<li>Mit der <b>Ampel</b> 🔴🟡🟢 sagst du, wie sicher du dich fühlst. Stationen mit Rot schlägt dir der Trainer öfter vor.</li>" +
+    "<li>Jede Welt hat einen <b>Boss</b> 👾. Das sind " + RUNDE_LAENGE.boss + " gemischte Aufgaben aus der ganzen Welt. Mit " + boss + " richtigen Antworten besiegst du ihn und bekommst die Krone 👑.</li></ul>");
+  h += abschnitt("✏️", "Eine Aufgabe lösen",
+    "<ol><li>Lies die Aufgabe. Der Operator oben, zum Beispiel <b>Berechnen</b>, sagt dir, was du tun sollst.</li>" +
+    "<li>Tippe auf <b>Prüfen</b>.</li><li>Ist die Antwort falsch, hast du einen zweiten Versuch. Der Trainer markiert, was noch nicht stimmt.</li></ol>" +
+    "<p>Wenn du feststeckst, hast du drei Helfer:</p><ul><li><b>💡 Hilfe</b>: Die erste Hilfe nennt die Formel, die nächste den Ansatz. So kommst du Schritt für Schritt weiter.</li>" +
+    "<li><b>📝 Spickzettel</b>: die wichtigsten Merksätze und Formeln der Station.</li><li><b>Lösung zeigen</b>: nach dem ersten Versuch. Lies dann die Erklärung genau. Genau dort lernst du am meisten.</li></ul>" +
+    '<p style="margin-bottom:0">Ohne Hilfe im ersten Versuch bekommst du die vollen XP. Mit Hilfe oder im zweiten Versuch gibt es die Hälfte. Hilfe holen lohnt sich trotzdem, weil du so dazulernst.</p>');
+  var tl = Object.keys(TYP_TEXT).filter(function (t) { return typen[t]; });
+  if (tl.length) h += abschnitt("🧩", "Die Aufgabenarten", '<dl class="anl-typen">' + tl.map(function (t) { var x = TYP_TEXT[t]; return "<dt>" + x[0] + " " + x[1] + "</dt><dd>" + x[2] + "</dd>"; }).join("") + "</dl>");
+  h += abschnitt("🔁", "Warum Aufgaben wiederkommen",
+    "<p>Dein Gehirn behält Wissen besser, wenn du es nach einer Pause wieder abrufst. Darum plant der Trainer für jede Aufgabe, wann sie wiederkommt.</p>" +
+    "<ul><li>Falsch gelöst: Die Aufgabe kommt bald wieder, oft schon in der nächsten Runde.</li><li>Richtig gelöst: Sie kommt nach " + ABSTAND[1] + " Tag wieder. Danach wächst der Abstand auf " + ABSTAND.slice(2).join(", ").replace(/, (\d+)$/, " und $1") + " Tage.</li></ul>" +
+    '<p style="margin-bottom:0">Eine Aufgabe, die nach 30 Tagen noch sitzt, kannst du auch in der Prüfung. Fehler sind also kein Problem. Sie zeigen dem Trainer, was du üben solltest.</p>');
+  h += abschnitt("📊", "Dein Weg zur 4",
+    "<p>Der Balken auf der Startseite schätzt, wie viele Prüfungspunkte du schon sicher hast. Jede Farbe ist eine Welt. Der Strich zeigt die " + ZIEL + " Punkte für die 4.</p>" +
+    '<p style="margin-bottom:0">Die Schätzung nutzt deine letzten Antworten. Sie ist keine Note. Unter dem Balken steht, in welcher Welt du gerade am meisten holen kannst. Dort lohnt sich die nächste Runde besonders.</p>');
+  if (KLAUSUREN.length) h += abschnitt("📄", "Klausur in Häppchen",
+    "<p>Hier übst du mit echten Übungsklausuren im Format der Prüfung. Du bearbeitest eine Teilaufgabe nach der anderen.</p>" +
+    "<ol><li>Löse die Teilaufgabe auf Papier.</li><li>Hol dir bei Bedarf eine Hilfe 💡.</li><li>Öffne den Erwartungshorizont und hake ab, was du hast. Sei ehrlich zu dir, denn nur so siehst du deinen echten Stand.</li></ol>" +
+    '<p style="margin-bottom:0">Mit der <b>Generalprobe mit Uhr</b> ⏱️ schreibst du eine ganze Aufgabe oder Klausur unter Prüfungsbedingungen. Das ist ideal für die letzten Wochen vor der Prüfung.</p>');
+  if (WZ) h += abschnitt("🧰", "Werkzeugführerschein",
+    '<p style="margin-bottom:0">Hier übst du das Handwerkszeug, das du in fast jeder Aufgabe brauchst. Hast du in jeder Station mindestens 2 Sterne, bekommst du den Werkzeugführerschein als Abzeichen.</p>');
+  h += abschnitt("⭐", "XP, Ränge und Abzeichen",
+    "<ul><li>Jede gelöste Aufgabe bringt <b>XP</b>: " + XP_AFB.I + " für Grundwissen, " + XP_AFB.II + " für Anwenden, " + XP_AFB.III + " für Transfer.</li>" +
+    "<li>Mit deinen XP steigst du im <b>Rang</b> auf. Du startest als " + RAENGE[0][1] + ". Ganz oben wartet der Rang " + RAENGE[RAENGE.length - 1][1] + ".</li>" +
+    "<li>Die <b>Serie</b> 🔥 zählt, an wie vielen Tagen am Stück du trainiert hast.</li>" +
+    "<li><b>Abzeichen</b> 🏅 gibt es zum Beispiel für die erste Runde und für jeden besiegten Boss.</li></ul>");
+  h += abschnitt("📅", "Ein guter Plan",
+    "<ul><li>Trainiere an 3 oder 4 Tagen pro Woche je 10 Minuten. Das geht auch in der Bahn oder in einer Pause.</li>" +
+    "<li>Starte meist mit dem Mix. Wenn eine Station rot ist, übe sie gezielt.</li>" +
+    "<li>Hast du eine Welt gut geübt, fordere ihren Boss heraus.</li>" +
+    "<li>Nimm dir ab und zu ein Häppchen aus einer Übungsklausur vor. Plane in den letzten Wochen vor der Prüfung " + esc(DATEN.pruefung.zeitraum ? "(" + DATEN.pruefung.zeitraum + ") " : "") + "eine Generalprobe mit Uhr ein.</li></ul>");
+  h += abschnitt("⚙️", "Gut zu wissen",
+    "<ul><li>🔊 liest dir die Seite oder eine Aufgabe vor.</li><li>Unter ⚙️ stellst du große Schrift, starken Kontrast oder eine ruhige Ansicht ohne Animationen ein.</li>" +
+    "<li>Dein Fortschritt bleibt nur auf diesem Gerät und in diesem Browser. Nutze deshalb immer dasselbe Gerät und kein privates Fenster.</li>" +
+    "<li>Niemand außer dir sieht deine Ergebnisse. Du kannst also ohne Druck ausprobieren und Fehler machen.</li></ul>");
+  h += '<section class="karte tipp" style="text-align:center"><h2 style="margin-top:0">Du schaffst das! 💪</h2><p>Jede Runde bringt dich ein Stück näher an die 4. Fang am besten gleich an.</p>' +
+    '<div class="knopfreihe" style="justify-content:center"><button class="knopf haupt" type="button" data-akt="mix">🎲 10-Minuten-Mix starten</button><button class="knopf" type="button" data-akt="start">Zur Übersicht</button></div></section>';
+  zeige(h, "#anl-t");
 }
 
 /* ---------- Ansichten ---------- */
@@ -419,7 +491,7 @@ function ansichtStart() {
   var h = '<h1>' + DATEN.titel + ' ' + esc(DATEN.klasse) + '</h1><p class="leise" style="margin:0">' + DATEN.untertitel + "</p>";
   if (!S.gesehen) {
     h += '<section class="karte tipp" aria-labelledby="will"><h2 id="will" style="margin-top:0">Willkommen! 👋</h2><ol><li>Wähle eine Welt oder starte den Mix.</li><li>Löse kurze Runden mit 5 Aufgaben. Das dauert etwa 10 Minuten.</li><li>Der Balken zeigt dir, wie nah du an der 4 bist.</li></ol>' +
-      '<p>Du kannst dir jede Aufgabe vorlesen lassen 🔊 und dir Hilfen holen 💡.</p><button class="knopf haupt" type="button" data-akt="gesehen">Los geht\'s</button></section>';
+      '<p>Du kannst dir jede Aufgabe vorlesen lassen 🔊 und dir Hilfen holen 💡.</p><div class="knopfreihe"><button class="knopf haupt" type="button" data-akt="gesehen">Los geht\'s</button><button class="knopf" type="button" data-akt="anleitung">📖 Anleitung lesen</button></div></section>';
   }
   h += '<div class="profil" aria-label="Dein Stand">' +
     '<div><b>' + esc(r.name) + '</b><span>' + S.xp + ' XP' + (r.naechster ? ", noch " + (r.naechster[0] - S.xp) + " bis " + esc(r.naechster[1]) : "") + '</span><div class="rangbalken" aria-hidden="true"><i style="width:' + Math.round(anteil * 100) + '%"></i></div></div>' +
@@ -445,6 +517,7 @@ function ansichtStart() {
   h += '<p class="leise" style="margin-bottom:0;font-size:.88rem">Die Schätzung zählt deine letzten Antworten. Sie ist keine Note.</p></section>';
   /* Start */
   h += '<button class="knopf haupt breit" type="button" data-akt="mix" style="min-height:60px;font-size:1.15rem">🎲 10-Minuten-Mix starten</button>';
+  h += '<p style="text-align:center;margin:.5rem 0 0"><button class="knopf klein" type="button" data-akt="anleitung">📖 So funktioniert der Trainer</button></p>';
   var vor = vorschlag();
   if (vor) h += '<p class="leise" style="text-align:center;margin:.5rem 0 0">Oder heute gezielt: <button class="knopf klein" type="button" data-akt="station" data-id="' + esc(vor.id) + '">' + vor.symbol + " " + vor.titel + "</button></p>";
   h += '<h2>Die Welten</h2><div class="welten">';
@@ -1318,6 +1391,7 @@ document.addEventListener("click", function (e) {
     case "station": rundeStarten("station", id); break;
     case "boss": rundeStarten("boss", id); break;
     case "gesehen": S.gesehen = true; sichern(); ansichtStart(); break;
+    case "anleitung": dialogZu(); S.gesehen = true; sichern(); location.hash = "#/anleitung"; break;
     case "spick": spickZeigen(id); break;
     case "einstellungen": einstellungenZeigen(); break;
     case "dlg-zu": dialogZu(); break;
@@ -1402,6 +1476,7 @@ $("#dlg").addEventListener("close", still);
 function route() {
   var h = location.hash || "#/";
   if (UHR_TAKT && h !== "#/uhr") { clearInterval(UHR_TAKT); UHR_TAKT = null; }
+  if (h === "#/anleitung") { ansichtAnleitung(); return; }
   if (h === "#/runde") { if (R) aufgabeZeigen(); else { history.replaceState(null, "", "#/"); ansichtStart(); } return; }
   var m = h.match(/^#\/welt\/(.+)$/);
   if (m) { ansichtWelt(decodeURIComponent(m[1])); return; }
