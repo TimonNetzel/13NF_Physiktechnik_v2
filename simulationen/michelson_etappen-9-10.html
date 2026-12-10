@@ -587,6 +587,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       });
       document.querySelectorAll('.mission-nr[data-nr="' + nr + '"]').forEach((el) => el.classList.add("erledigt"));
       element("alles-geschafft").hidden = erledigt.size < 6;
+      if (erledigt.size === 6) if (typeof simulationGeschafft === "function") simulationGeschafft();
     }
 
     // Mission 1: Teile der Skizze
@@ -1309,6 +1310,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     }
 
     function zeigeErgebnis() {
+      if (typeof simulationGeschafft === "function") simulationGeschafft();
       element("quiz-runde").hidden = true;
       element("quiz-ergebnis").hidden = false;
       const rangfolge = punkte.map((wert, index) => ({ wert, team: index + 1 }))
@@ -1345,6 +1347,20 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     element("runde-verlassen").addEventListener("click", zurModuswahl);
     element("modus-wechseln").addEventListener("click", zurModuswahl);
     element("wiederholen").addEventListener("click", () => starteQuiz(modus, punkte.length));
+  </script>
+  <script>
+    // Verbindung zum Prüfungstrainer: Rücklink und Haken „nachgearbeitet“ (FORMAT.md des Trainers, Feld simulationen)
+    function simulationGeschafft() {
+      try { localStorage.setItem("sim-fertig:" + location.pathname.toLowerCase(), new Date().toISOString().slice(0, 10)); } catch (fehler) { /* ohne Speicher weiter */ }
+    }
+    (function () {
+      const p = new URLSearchParams(location.search);
+      const z = document.getElementById("zurueck");
+      if (p.get("von") !== "training" || !z) return;
+      z.href = "../training/index.html" + (p.get("welt") ? "#/welt/" + encodeURIComponent(p.get("welt")) : "");
+      z.textContent = "← Prüfungstrainer";
+      z.hidden = false;
+    })();
   </script>
 </body>
 </html>

@@ -158,7 +158,7 @@
 <body>
   <header class="top">
     <div class="wrap">
-      <a class="home" href="../index.html">← 13NF Physiktechnik</a>
+      <a class="home" id="zurueck" href="../index.html">← 13NF Physiktechnik</a>
       <nav aria-label="Abschnitte">
         <a href="#wellen">Wellenarten</a>
         <a href="#experiment">Experiment</a>
@@ -857,6 +857,7 @@
     }
 
     function showResult() {
+      if (typeof simulationGeschafft === "function") simulationGeschafft();
       byId("quiz-run").hidden = true;
       byId("quiz-result").hidden = false;
       const ordered = scores.map((score, index) => ({ score, index })).sort((a, b) => b.score - a.score);
@@ -892,6 +893,20 @@
     byId("repeat-quiz").addEventListener("click", () => startQuiz(quizMode, scores.length));
     byId("leave-quiz").addEventListener("click", chooseMode);
     byId("change-mode").addEventListener("click", chooseMode);
+  </script>
+  <script>
+    // Verbindung zum Prüfungstrainer: Rücklink und Haken „nachgearbeitet“ (FORMAT.md des Trainers, Feld simulationen)
+    function simulationGeschafft() {
+      try { localStorage.setItem("sim-fertig:" + location.pathname.toLowerCase(), new Date().toISOString().slice(0, 10)); } catch (fehler) { /* ohne Speicher weiter */ }
+    }
+    (function () {
+      const p = new URLSearchParams(location.search);
+      const z = document.getElementById("zurueck");
+      if (p.get("von") !== "training" || !z) return;
+      z.href = "../training/index.html" + (p.get("welt") ? "#/welt/" + encodeURIComponent(p.get("welt")) : "");
+      z.textContent = "← Prüfungstrainer";
+      z.hidden = false;
+    })();
   </script>
 </body>
 </html>
