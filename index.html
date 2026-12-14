@@ -65,7 +65,7 @@ var LKZ=(function(){
   return {norm:norm,hash:hash,naCode:naCode,naHash:naHash,naStimmt:naStimmt,stimmt:stimmt,angemeldet:angemeldet,merken:merken,abmelden:abmelden,gemerkt:gemerkt};
 })();
 </script>
-  <script>var SEITEN_VERSION = "fbf2f6b5b4ca";</script>
+  <script>var SEITEN_VERSION = "320fc711bf1d";</script>
 
   <!-- Alles Weitere erzeugt _werkzeuge/index_bauen.py. Bitte nicht von Hand ändern. -->
   <style>
@@ -230,6 +230,8 @@ h2 { margin: 0 0 4px; font-size: 1.45rem; letter-spacing: -.02em; }
 .karte h3 { margin: 0; font-size: 1rem; line-height: 1.35; }
 .karte .woche-meta { margin-top: 2px; }
 .karte .materialien { margin-top: auto; }
+.rubrik--aufbau .karte { border-left: 5px solid #2ea043; }
+.rubrik--pruefung .karte { border-left: 5px solid #3884ff; }
 .spalten { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 22px; }
 h3.gruppe { margin: 0 0 10px; color: var(--leise); font-size: .85rem; letter-spacing: .05em; text-transform: uppercase; }
 .spalten .karten { grid-template-columns: 1fr; }
@@ -372,6 +374,11 @@ body.beamer .beamer-aus { display: inline-flex; position: fixed; top: 16px; righ
       <div class="karten" id="praktikum-karten"></div>
     </section>
 
+    <section id="laborsimulationen" class="rubrik rubrik--aufbau" aria-labelledby="laborsimulationen-titel" hidden>
+      <div class="abschnitt-kopf"><div><h2 id="laborsimulationen-titel">🔧 Im Labor: Versuch aufbauen</h2><p>Echtes Gerät bedienen, aufbauen, justieren und messen. Am Ende steht die Laborfreigabe.</p></div></div>
+      <div class="karten" id="laborsimulation-karten"></div>
+    </section>
+
     <section id="skripte" aria-labelledby="skripte-titel" hidden>
       <div class="abschnitt-kopf"><div><h2 id="skripte-titel">Skripte &amp; Anleitungen</h2><p>Begleitmaterial für das ganze Halbjahr.</p></div></div>
       <div class="karten" id="skript-karten"></div>
@@ -387,15 +394,16 @@ body.beamer .beamer-aus { display: inline-flex; position: fixed; top: 16px; righ
       <div class="karten" id="geschrieben-karten"></div>
     </section>
 
+    <section id="pruefungssimulationen" class="rubrik rubrik--pruefung" aria-labelledby="pruefungssimulationen-titel" hidden>
+      <div class="abschnitt-kopf"><div><h2 id="pruefungssimulationen-titel">🎯 Für die Prüfung: Simulation zur Station</h2><p>Modell verstehen und rechnen wie in der Abschlussprüfung. Jede Simulation gehört zu einer Station im Prüfungstrainer.</p></div></div>
+      <div class="karten" id="pruefungssimulation-karten"></div>
+    </section>
+
     <section id="einzelsimulationen" aria-labelledby="einzelsimulationen-titel" hidden>
       <div class="abschnitt-kopf"><div><h2 id="einzelsimulationen-titel">Simulationen</h2></div></div>
       <div class="karten" id="einzelsimulation-karten"></div>
     </section>
 
-    <section id="simulationen" aria-labelledby="simulationen-titel" hidden>
-      <div class="abschnitt-kopf"><div><h2 id="simulationen-titel">Lernsimulationen</h2><p>Versuche virtuell vorbereiten. Dazu gibt es das Laborheft für den echten Versuch.</p></div></div>
-      <div class="karten" id="simulation-karten"></div>
-    </section>
 
     <section id="modelle" aria-labelledby="modelle-titel" hidden>
       <div class="abschnitt-kopf"><div><h2 id="modelle-titel">3D-Modelle</h2><p>Bauteile drehen, zerlegen und von allen Seiten ansehen.</p></div></div>
@@ -621,100 +629,7 @@ body.beamer .beamer-aus { display: inline-flex; position: fixed; top: 16px; righ
    "dauer": ""
   }
  ],
- "einzelsimulationen": [
-  {
-   "html": "simulationen/brechung_totalreflexion.html",
-   "titel": "Brechung und Totalreflexion",
-   "dauer": "20 Min."
-  },
-  {
-   "html": "simulationen/brechzahl_gase.html",
-   "titel": "Brechzahl von Gasen: Gas erkennen",
-   "dauer": "20 Min."
-  },
-  {
-   "html": "simulationen/brinell.html",
-   "titel": "Brinellprüfung",
-   "dauer": "20 Min."
-  },
-  {
-   "html": "simulationen/drehkristall_spektrum.html",
-   "titel": "Drehkristall und Spektrum",
-   "dauer": "20 Min."
-  },
-  {
-   "html": "simulationen/flipflops.html",
-   "titel": "RS- und JK-Flipflops",
-   "dauer": "20 Min."
-  },
-  {
-   "html": "simulationen/linsen_bilder.html",
-   "titel": "Linsen und Bilder",
-   "dauer": "20 Min."
-  },
-  {
-   "html": "simulationen/michelson_aufbau_etappen-9-10.html",
-   "titel": "Michelson-Interferometer aufbauen",
-   "dauer": "45 Min.",
-   "wochen": "9–10"
-  },
-  {
-   "html": "simulationen/michelson_etappen-9-10.html",
-   "titel": "Michelson-Interferometer: Wellenlänge zählen",
-   "dauer": "20 Min.",
-   "wochen": "9–10"
-  },
-  {
-   "html": "simulationen/roentgen_absorption.html",
-   "titel": "Röntgengerät: Schwächung durch Absorber",
-   "dauer": "53 Min."
-  },
-  {
-   "html": "simulationen/roentgen_bragg.html",
-   "titel": "Röntgengerät: Bragg-Reflexion an NaCl",
-   "dauer": "45 Min."
-  },
-  {
-   "html": "simulationen/roentgen_duane_hunt.html",
-   "titel": "Röntgengerät: Grenzwellenlänge und Planck-Konstante",
-   "dauer": "48 Min."
-  },
-  {
-   "html": "simulationen/roentgen_moseley.html",
-   "titel": "Röntgengerät: Absorptionskanten und Moseley-Gesetz",
-   "dauer": "53 Min."
-  },
-  {
-   "html": "simulationen/roentgenroehre_zaehlrohr.html",
-   "titel": "Röntgenröhre und Zählrohr",
-   "dauer": "20 Min."
-  },
-  {
-   "html": "simulationen/transmission_dicke.html",
-   "titel": "Transmission und Dicke",
-   "dauer": "20 Min."
-  },
-  {
-   "html": "simulationen/ultraschallpruefung.html",
-   "titel": "Ultraschallprüfung in Metallen",
-   "dauer": "20 Min."
-  },
-  {
-   "html": "simulationen/waermeausdehnung.html",
-   "titel": "Wärmeausdehnung: Werkstoff erkennen",
-   "dauer": "20 Min."
-  },
-  {
-   "html": "simulationen/winkelpruefkopf.html",
-   "titel": "Ultraschallprüfung mit dem Winkelprüfkopf",
-   "dauer": "20 Min."
-  },
-  {
-   "html": "simulationen/zugversuch.html",
-   "titel": "Zugversuch: Zugkurve und Kennwerte",
-   "dauer": "20 Min."
-  }
- ],
+ "einzelsimulationen": [],
  "simulationen": [
   {
    "titel": "3.1 Ultraschallprüfung mit dem Normalprüfkopf",
@@ -811,6 +726,176 @@ body.beamer .beamer-aus { display: inline-flex; position: fixed; top: 16px; righ
   }
  ],
  "praktikum_material": [],
+ "sim_aufbau": [
+  {
+   "html": "simulationen/michelson_aufbau_etappen-9-10.html",
+   "titel": "Michelson-Interferometer aufbauen",
+   "dauer": "45 Min.",
+   "rubrik": "aufbau",
+   "wochen": "9–10"
+  },
+  {
+   "html": "simulationen/roentgen_absorption.html",
+   "titel": "Röntgengerät: Schwächung durch Absorber",
+   "dauer": "53 Min.",
+   "rubrik": "aufbau"
+  },
+  {
+   "html": "simulationen/roentgen_bragg.html",
+   "titel": "Röntgengerät: Bragg-Reflexion an NaCl",
+   "dauer": "45 Min.",
+   "rubrik": "aufbau"
+  },
+  {
+   "html": "simulationen/roentgen_duane_hunt.html",
+   "titel": "Röntgengerät: Grenzwellenlänge und Planck-Konstante",
+   "dauer": "48 Min.",
+   "rubrik": "aufbau"
+  },
+  {
+   "html": "simulationen/roentgen_moseley.html",
+   "titel": "Röntgengerät: Absorptionskanten und Moseley-Gesetz",
+   "dauer": "53 Min.",
+   "rubrik": "aufbau"
+  }
+ ],
+ "sim_pruefung": [
+  {
+   "html": "simulationen/brinell.html",
+   "titel": "Brinellprüfung",
+   "dauer": "20 Min.",
+   "rubrik": "pruefung",
+   "stationen": [
+    "11.2-3"
+   ],
+   "welt": "11.2"
+  },
+  {
+   "html": "simulationen/zugversuch.html",
+   "titel": "Zugversuch: Zugkurve und Kennwerte",
+   "dauer": "20 Min.",
+   "rubrik": "pruefung",
+   "stationen": [
+    "11.2-5",
+    "11.2-6"
+   ],
+   "welt": "11.2"
+  },
+  {
+   "html": "simulationen/flipflops.html",
+   "titel": "RS- und JK-Flipflops",
+   "dauer": "20 Min.",
+   "rubrik": "pruefung",
+   "stationen": [
+    "12.1-7",
+    "12.1-8"
+   ],
+   "welt": "12.1"
+  },
+  {
+   "html": "simulationen/brechung_totalreflexion.html",
+   "titel": "Brechung und Totalreflexion",
+   "dauer": "20 Min.",
+   "rubrik": "pruefung",
+   "stationen": [
+    "12.2-3"
+   ],
+   "welt": "12.2"
+  },
+  {
+   "html": "simulationen/linsen_bilder.html",
+   "titel": "Linsen und Bilder",
+   "dauer": "20 Min.",
+   "rubrik": "pruefung",
+   "stationen": [
+    "12.2-4",
+    "12.2-5"
+   ],
+   "welt": "12.2"
+  },
+  {
+   "html": "simulationen/ultraschallpruefung.html",
+   "titel": "Ultraschallprüfung in Metallen",
+   "dauer": "20 Min.",
+   "rubrik": "pruefung",
+   "stationen": [
+    "12.2-6",
+    "13.1-3"
+   ],
+   "welt": "12.2"
+  },
+  {
+   "html": "simulationen/winkelpruefkopf.html",
+   "titel": "Ultraschallprüfung mit dem Winkelprüfkopf",
+   "dauer": "20 Min.",
+   "rubrik": "pruefung",
+   "stationen": [
+    "13.1-5"
+   ],
+   "welt": "13.1"
+  },
+  {
+   "html": "simulationen/michelson_etappen-9-10.html",
+   "titel": "Michelson-Interferometer: Wellenlänge zählen",
+   "dauer": "20 Min.",
+   "rubrik": "pruefung",
+   "wochen": "9–10",
+   "stationen": [
+    "13.1-6"
+   ],
+   "welt": "13.1"
+  },
+  {
+   "html": "simulationen/waermeausdehnung.html",
+   "titel": "Wärmeausdehnung: Werkstoff erkennen",
+   "dauer": "20 Min.",
+   "rubrik": "pruefung",
+   "stationen": [
+    "13.1-7"
+   ],
+   "welt": "13.1"
+  },
+  {
+   "html": "simulationen/brechzahl_gase.html",
+   "titel": "Brechzahl von Gasen: Gas erkennen",
+   "dauer": "20 Min.",
+   "rubrik": "pruefung",
+   "stationen": [
+    "13.1-8"
+   ],
+   "welt": "13.1"
+  },
+  {
+   "html": "simulationen/roentgenroehre_zaehlrohr.html",
+   "titel": "Röntgenröhre und Zählrohr",
+   "dauer": "20 Min.",
+   "rubrik": "pruefung",
+   "stationen": [
+    "13.2-2"
+   ],
+   "welt": "13.2"
+  },
+  {
+   "html": "simulationen/drehkristall_spektrum.html",
+   "titel": "Drehkristall und Spektrum",
+   "dauer": "20 Min.",
+   "rubrik": "pruefung",
+   "stationen": [
+    "13.2-3"
+   ],
+   "welt": "13.2"
+  },
+  {
+   "html": "simulationen/transmission_dicke.html",
+   "titel": "Transmission und Dicke",
+   "dauer": "20 Min.",
+   "rubrik": "pruefung",
+   "stationen": [
+    "13.2-4"
+   ],
+   "welt": "13.2"
+  }
+ ],
  "planung": [
   {
    "pdf": "planung/woche-06.pdf",
@@ -935,7 +1020,10 @@ body.beamer .beamer-aus { display: inline-flex; position: fixed; top: 16px; righ
     if (geschrieben.length) zahlen.push("<b>" + geschrieben.length + "</b> Klausuren");
     var einzelsimulationen = d.einzelsimulationen || [];
     var simulationen = d.simulationen || [];
-    if (simulationen.length) zahlen.push("<b>" + simulationen.length + "</b> Lernsimulationen");
+    var simAufbau = d.sim_aufbau || [];
+    var simPruefung = d.sim_pruefung || [];
+    if (simAufbau.length + simulationen.length) zahlen.push("<b>" + (simAufbau.length + simulationen.length) + "</b> Laborsimulationen");
+    if (simPruefung.length) zahlen.push("<b>" + simPruefung.length + "</b> Prüfungssimulationen");
     var praktikum = (d.praktikum || []).concat([]);
     var praktikumMaterial = d.praktikum_material || [];
     var probeHilfen = d.probe_hilfen || [];
@@ -957,9 +1045,10 @@ body.beamer .beamer-aus { display: inline-flex; position: fixed; top: 16px; righ
     if (d.materialien.length) sprung.push('<a href="#skripte">Skripte</a>');
     if (klausuren) sprung.push('<a href="#klausuren">Probeklausuren</a>');
     if (geschrieben.length) sprung.push('<a href="#geschrieben">Klausuren</a>');
-    if (einzelsimulationen.length) sprung.push('<a href="#einzelsimulationen">Simulationen</a>');
-    if (simulationen.length) sprung.push('<a href="#simulationen">Lernsimulationen</a>');
     if (praktikum.length || praktikumMaterial.length) sprung.push('<a href="#praktikum">Praktikum</a>');
+    if (simAufbau.length + simulationen.length) sprung.push('<a href="#laborsimulationen">Im Labor</a>');
+    if (simPruefung.length) sprung.push('<a href="#pruefungssimulationen">Für die Prüfung</a>');
+    if (einzelsimulationen.length) sprung.push('<a href="#einzelsimulationen">Simulationen</a>');
     if (modelle.length) sprung.push('<a href="#modelle">3D-Modelle</a>');
     var planung = d.planung || [];
     if (planung.length) sprung.push('<a href="#planung">Unterrichtsplanung</a>');
@@ -1126,9 +1215,25 @@ body.beamer .beamer-aus { display: inline-flex; position: fixed; top: 16px; righ
       }).join("");
       document.getElementById("einzelsimulationen").hidden = false;
     }
-    // Lernsimulation: Simulation (volle Seite wie lernen.html) und Laborheft (PDF, daneben Lösung)
-    if (simulationen.length) {
-      document.getElementById("simulation-karten").innerHTML = simulationen.map(function (s) {
+    // Rubrik Prüfung: Simulation zur Station, dazu der Weg in die Welt des Prüfungstrainers
+    if (simPruefung.length) {
+      document.getElementById("pruefungssimulation-karten").innerHTML = simPruefung.map(function (s) {
+        var meta = [s.stationen ? "Station " + s.stationen.join(", ") : "", s.dauer].filter(Boolean).join(" · ");
+        return '<div class="karte"><div><h3>' + esc(s.titel) + "</h3>" +
+          (meta ? '<div class="woche-meta">' + esc(meta) + "</div>" : "") + "</div>" +
+          '<div class="materialien">' + knopf("simulation", {html: s.html}, "Simulation starten", "Missionen und Quiz") +
+          (d.training && s.welt ? knopf("extra", {html: d.training.html + "#/welt/" + s.welt}, "Zum Prüfungstrainer", "Welt " + s.welt) : "") +
+          "</div></div>";
+      }).join("");
+      document.getElementById("pruefungssimulationen").hidden = false;
+    }
+    // Rubrik Labor: Aufbau-Simulationen und Lernsimulationen (mit Laborheft für den echten Versuch)
+    if (simAufbau.length || simulationen.length) {
+      document.getElementById("laborsimulation-karten").innerHTML = simAufbau.map(function (s) {
+        return '<div class="karte"><div><h3>' + esc(s.titel) + "</h3>" +
+          (s.dauer ? '<div class="woche-meta">' + esc(s.dauer) + "</div>" : "") + "</div>" +
+          '<div class="materialien">' + knopf("simulation", {html: s.html}, "Simulation starten", "bis zur Laborfreigabe") + "</div></div>";
+      }).join("") + simulationen.map(function (s) {
         var meta = [s.untertitel, s.dauer].filter(Boolean).join(" · ");
         return '<div class="karte"><div><h3>' + esc(s.titel) + "</h3>" +
           (meta ? '<div class="woche-meta">' + esc(meta) + "</div>" : "") + "</div>" +
@@ -1136,7 +1241,7 @@ body.beamer .beamer-aus { display: inline-flex; position: fixed; top: 16px; righ
           knopf("simulation", s.simulation, "Simulation starten", "iPad & Handy") +
           knopf("laborheft", s.laborheft, "Laborheft", "für den echten Versuch") + "</div></div>";
       }).join("");
-      document.getElementById("simulationen").hidden = false;
+      document.getElementById("laborsimulationen").hidden = false;
     }
     // Praktikum: Lernabenteuer zum Versuch (volle Seite), Versuchsauswertung (PDF mit Lösung), Planung
     if (praktikum.length || praktikumMaterial.length) {

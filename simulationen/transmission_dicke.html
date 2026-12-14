@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Interaktive Simulation zur Schwächung von Röntgenstrahlung in sieben Missionen: Halbwertsdicke verstehen, Untergrund und Referenz messen, Dicke einer Platte bestimmen, Schwächungskoeffizient aus der Geraden von ln T ablesen, Zählstatistik, Strahlaufhärtung und Fehlerjagd, mit Messprotokoll, Einzelquiz und Beamer-Runde.">
+<meta name="rubrik" content="pruefung">
   <link rel="icon" href="data:,">
   <title>13NF · Physiktechnik · Transmission und Dicke · 20 Minuten</title>
   <style>
@@ -251,7 +252,15 @@ var h='',i=0,neu=false;s.replace(RE,function(m,a,b,o){h+=esc(s.slice(i,o))+katex
 if(!neu)return;h+=esc(s.slice(i));var t=document.createElement('template');t.innerHTML=h;n.replaceWith(t.content)}
 function setze(w){if(!w)return;if(w.nodeType===3){knoten(w);return}if(w.nodeType!==1)return;var tw=document.createTreeWalker(w,NodeFilter.SHOW_TEXT),l=[];while(tw.nextNode())l.push(tw.currentNode);l.forEach(knoten)}
 function los(){setze(document.body);new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='characterData')setze(m.target);else m.addedNodes.forEach(setze)})}).observe(document.body,{childList:true,subtree:true,characterData:true})}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',los);else los()})();</script></head>
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',los);else los()})();</script>
+<style id="rubrik-stil">
+.rubrik-etikett{display:inline-block;margin:0 0 .4rem;padding:.15rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;letter-spacing:.02em;color:inherit;border:1.5px solid currentColor}
+.rubrik-etikett[data-rubrik="aufbau"]{background:rgba(46,160,67,.18)}
+.rubrik-etikett[data-rubrik="pruefung"]{background:rgba(56,132,255,.18)}
+h1 + .rubrik-verweis,.rubrik-verweis{margin:.6rem 0 0;font-size:.95rem}
+.rubrik-verweis a{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+</style>
+</head>
 <body>
   <header class="top" id="seitenkopf">
     <div class="wrap">
@@ -276,8 +285,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   <div class="hero">
     <div class="wrap">
       <span class="course" id="kursname"></span>
+      <span class="rubrik-etikett" data-rubrik="pruefung">🎯 Prüfung</span>
       <h1 id="thema">Transmission und Dicke</h1>
       <p class="leitfrage"><strong>Wie dick ist eine Platte, wenn du nur zählst, wie viel Strahlung durchkommt?</strong> Du legst Platten in einen Röntgenstrahl und zählst mit einem Zählrohr. Aus den Impulsen berechnest du Transmission, Dicke und Schwächungskoeffizient. Schaffe die sieben Missionen. Danach wartet das Quiz.</p>
+      <p class="rubrik-verweis">🔧 Im Labor aufbauen: <a href="roentgen_absorption.html">Röntgengerät: Schwächung durch Absorber</a></p>
     </div>
   </div>
 

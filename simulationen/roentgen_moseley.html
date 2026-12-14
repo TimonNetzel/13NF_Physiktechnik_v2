@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Interaktive Simulation: Röntgengerät 554 800 mit Mo-Röhre sicher bedienen, Bragg-Anordnung aufbauen, das Spektrum ohne Folie und mit den Folien Zr, Mo, Ag und In scannen, die K-Kanten in der Transmission ablesen, mit dem Moseley-Gesetz die Rydberg-Konstante bestimmen und eine unbekannte Folie erkennen. Mit typischen Fehlern und Laborfreigabe.">
+<meta name="rubrik" content="aufbau">
   <link rel="icon" href="data:,">
   <title>13NF · Physiktechnik · Röntgengerät: Absorptionskanten und Moseley-Gesetz · 53 Minuten</title>
   <style>
@@ -197,7 +198,14 @@ var h='',i=0,neu=false;s.replace(RE,function(m,a,b,o){h+=esc(s.slice(i,o))+katex
 if(!neu)return;h+=esc(s.slice(i));var t=document.createElement('template');t.innerHTML=h;n.replaceWith(t.content)}
 function setze(w){if(!w)return;if(w.nodeType===3){knoten(w);return}if(w.nodeType!==1)return;var tw=document.createTreeWalker(w,NodeFilter.SHOW_TEXT),l=[];while(tw.nextNode())l.push(tw.currentNode);l.forEach(knoten)}
 function los(){setze(document.body);new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='characterData')setze(m.target);else m.addedNodes.forEach(setze)})}).observe(document.body,{childList:true,subtree:true,characterData:true})}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',los);else los()})();</script></head>
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',los);else los()})();</script><style id="rubrik-stil">
+.rubrik-etikett{display:inline-block;margin:0 0 .4rem;padding:.15rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;letter-spacing:.02em;color:inherit;border:1.5px solid currentColor}
+.rubrik-etikett[data-rubrik="aufbau"]{background:rgba(46,160,67,.18)}
+.rubrik-etikett[data-rubrik="pruefung"]{background:rgba(56,132,255,.18)}
+h1 + .rubrik-verweis,.rubrik-verweis{margin:.6rem 0 0;font-size:.95rem}
+.rubrik-verweis a{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+</style>
+</head>
 <body>
   <header class="top" id="seitenkopf">
     <div class="wrap">
@@ -212,6 +220,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   <div class="hero">
     <div class="wrap">
       <span class="course" id="kursname"></span>
+      <span class="rubrik-etikett" data-rubrik="aufbau">🔧 Labor</span>
       <h1 id="thema">Röntgengerät: Absorptionskanten und Moseley-Gesetz</h1>
       <p>Du prüfst das Röntgengerät und baust die Bragg-Anordnung auf. Dann scannst du das Spektrum ohne Folie und mit vier Metallfolien. Aus den Transmissionsspektren liest du die K-Kanten ab. Mit dem Moseley-Gesetz bestimmst du die Rydberg-Konstante und das Element einer unbekannten Folie. Am Ende bekommst du die Laborfreigabe für den echten Röntgenversuch.</p>
     </div>
