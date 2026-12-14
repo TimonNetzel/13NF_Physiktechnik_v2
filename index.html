@@ -65,7 +65,7 @@ var LKZ=(function(){
   return {norm:norm,hash:hash,naCode:naCode,naHash:naHash,naStimmt:naStimmt,stimmt:stimmt,angemeldet:angemeldet,merken:merken,abmelden:abmelden,gemerkt:gemerkt};
 })();
 </script>
-  <script>var SEITEN_VERSION = "fd1e4602bb16";</script>
+  <script>var SEITEN_VERSION = "a16bf5ea0356";</script>
 
   <!-- Alles Weitere erzeugt _werkzeuge/index_bauen.py. Bitte nicht von Hand ändern. -->
   <style>
@@ -310,12 +310,28 @@ body.beamer .beamer-aus { display: inline-flex; position: fixed; top: 16px; righ
       <div class="lerncoach-knoepfe" id="training-knoepfe"></div>
     </section>
 
+    <section class="lerncoach-box" id="funktionslabor" aria-labelledby="funktionslabor-titel" hidden>
+      <div>
+        <h2 id="funktionslabor-titel">Funktionslabor</h2>
+        <p id="funktionslabor-text">Alle Themen des Halbjahres an einem Ort: Regler schieben, Missionen lösen, Ergebnisse aus dem Üben prüfen.</p>
+      </div>
+      <div class="lerncoach-knoepfe" id="funktionslabor-knoepfe"></div>
+    </section>
+
     <section class="lerncoach-box" id="lerncoach" aria-labelledby="lerncoach-titel" hidden>
       <div>
         <h2 id="lerncoach-titel">Lerncoach</h2>
         <p>Dein Plan für die Klausur, 15 Minuten Karten zweimal pro Woche, Ampel und Fehlerprotokoll.</p>
       </div>
       <div class="lerncoach-knoepfe" id="lerncoach-knoepfe"></div>
+    </section>
+
+    <section class="lerncoach-box" id="rechner" aria-labelledby="rechner-titel" hidden>
+      <div>
+        <h2 id="rechner-titel">Rechnerpass TI-Nspire</h2>
+        <p>Der Taschenrechner auf dem iPad Schritt für Schritt: eine Karte je Etappe mit Beispiel, typischen Fehlern und Schreibweise für die Klausur.</p>
+      </div>
+      <div class="lerncoach-knoepfe" id="rechner-knoepfe"></div>
     </section>
 
     <section class="lerncoach-box" id="werkstatt" aria-labelledby="werkstatt-titel" hidden>
@@ -425,7 +441,7 @@ body.beamer .beamer-aus { display: inline-flex; position: fixed; top: 16px; righ
  "klasse": "13NF",
  "fach": "Physiktechnik",
  "schuljahr": "2026/27",
- "erzeugt": "2026-12-13",
+ "erzeugt": "2026-12-14",
  "wochen": [
   {
    "nr": 1,
@@ -642,6 +658,11 @@ body.beamer .beamer-aus { display: inline-flex; position: fixed; top: 16px; righ
    "titel": "Michelson-Interferometer: Wellenlänge zählen",
    "dauer": "20 Min.",
    "wochen": "9–10"
+  },
+  {
+   "html": "simulationen/roentgen_bragg.html",
+   "titel": "Röntgengerät: Bragg-Reflexion an NaCl",
+   "dauer": "45 Min."
   },
   {
    "html": "simulationen/roentgenroehre_zaehlrohr.html",
@@ -906,7 +927,9 @@ body.beamer .beamer-aus { display: inline-flex; position: fixed; top: 16px; righ
     var sprung = [];
     if (aktuell) sprung.push('<a href="#aktuell">Diese Etappe</a>');
     if (d.training) sprung.push('<a href="#training">Prüfungstrainer</a>');
+    if (d.funktionslabor) sprung.push('<a href="#funktionslabor">' + esc(d.funktionslabor.titel || "Funktionslabor") + '</a>');
     if (d.lerncoach) sprung.push('<a href="#lerncoach">Lerncoach</a>');
+    if (d.rechner) sprung.push('<a href="#rechner">Rechnerpass</a>');
     if (d.werkstatt) sprung.push('<a href="#werkstatt">KI-Werkstatt</a>');
     var projekte = d.projekte || [];
     if (projekte.length) sprung.push('<a href="#projekte">Projekt</a>');
@@ -927,11 +950,26 @@ body.beamer .beamer-aus { display: inline-flex; position: fixed; top: 16px; righ
       document.getElementById("training").hidden = false;
     }
 
+    if (d.funktionslabor) {
+      var flTitel = d.funktionslabor.titel || "Funktionslabor";
+      document.getElementById("funktionslabor-titel").textContent = flTitel;
+      if (d.funktionslabor.text) document.getElementById("funktionslabor-text").textContent = d.funktionslabor.text;
+      document.getElementById("funktionslabor-knoepfe").innerHTML = '<a class="haupt" href="' + esc(d.funktionslabor.html) + '">' + esc(flTitel) + ' öffnen</a>';
+      document.getElementById("funktionslabor").hidden = false;
+    }
+
     if (d.lerncoach) {
       document.getElementById("lerncoach-knoepfe").innerHTML =
         '<a class="haupt" href="' + esc(d.lerncoach.html) + '">Lerncoach öffnen</a>' +
         (d.lerncoach.hintergrund ? '<a href="' + esc(d.lerncoach.hintergrund) + '">Warum so?</a>' : "");
       document.getElementById("lerncoach").hidden = false;
+    }
+
+    if (d.rechner) {
+      document.getElementById("rechner-knoepfe").innerHTML =
+        '<a class="haupt" href="' + esc(d.rechner.html) + '">Rechnerpass öffnen</a>' +
+        (d.rechner.pdf ? '<a href="' + esc(d.rechner.pdf) + '">Karten als PDF</a>' : "");
+      document.getElementById("rechner").hidden = false;
     }
 
     if (d.werkstatt) {
