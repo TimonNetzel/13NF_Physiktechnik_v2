@@ -242,7 +242,8 @@ var h='',i=0,neu=false;s.replace(RE,function(m,a,b,o){h+=esc(s.slice(i,o))+katex
 if(!neu)return;h+=esc(s.slice(i));var t=document.createElement('template');t.innerHTML=h;n.replaceWith(t.content)}
 function setze(w){if(!w)return;if(w.nodeType===3){knoten(w);return}if(w.nodeType!==1)return;var tw=document.createTreeWalker(w,NodeFilter.SHOW_TEXT),l=[];while(tw.nextNode())l.push(tw.currentNode);l.forEach(knoten)}
 function los(){setze(document.body);new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='characterData')setze(m.target);else m.addedNodes.forEach(setze)})}).observe(document.body,{childList:true,subtree:true,characterData:true})}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',los);else los()})();</script><style id="rubrik-stil">
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',los);else los()})();</script>
+<style id="rubrik-stil">
 .rubrik-etikett{display:inline-block;margin:0 0 .4rem;padding:.15rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700;letter-spacing:.02em;color:inherit;border:1.5px solid currentColor}
 .rubrik-etikett[data-rubrik="aufbau"]{background:rgba(46,160,67,.18)}
 .rubrik-etikett[data-rubrik="pruefung"]{background:rgba(56,132,255,.18)}
@@ -276,6 +277,7 @@ h1 + .rubrik-verweis,.rubrik-verweis{margin:.6rem 0 0;font-size:.95rem}
       <span class="rubrik-etikett" data-rubrik="pruefung">🎯 Prüfung</span>
       <h1 id="thema">Wärmeausdehnung: Werkstoff erkennen</h1>
       <p class="leitfrage"><strong>Welcher Werkstoff steckt in einem Stab ohne Etikett?</strong> Du heizt einen Metallstab. Er schiebt einen Spiegel im Interferometer. Beim Abkühlen zählst du, wie oft die Mitte des Schirms hell wird. Daraus berechnest du den Längenausdehnungskoeffizienten. Schaffe die sechs Missionen. Danach wartet das Quiz.</p>
+      <p class="rubrik-verweis">🔧 Im Labor aufbauen: <a href="waermeausdehnung_aufbau.html">Wärmeausdehnung am Michelson-Interferometer aufbauen</a></p>
     </div>
   </div>
 
