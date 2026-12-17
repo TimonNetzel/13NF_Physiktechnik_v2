@@ -4293,7 +4293,7 @@ const CONFIG={
   ziele:[{t:'die Länge des Stabs messen und beim Abkühlen Lichtwechsel zählen.',level:[2,3]},{t:'mit deinen Messwerten prüfen, welches Metall zur Probe passt.',level:[4,5]}],
   ws:{fach:'Physiktechnik',untertitel:'Wärmeausdehnung',dauer:'45 min',fusszeile:'Werkstofflabor, Versuch 7.1',
     messfrage:'Wie groß ist der Ausdehnungskoeffizient des Stabs?',
-    vermutung:'Bei Stahl erwarten wir etwa 12 µm pro Meter und Kelvin.'}
+    vermutung:'Stahl, weil Werkstattstäbe oft aus Stahl sind. Dann erwarten wir etwa 12 µm pro Meter und Kelvin.'}
 };
 const RANKS=['Laborhilfe','Messtechniker','Laborprofi'];
 const WA_LAM=632.8, WA_TAB=[[12,'Stahl'],[16,'Kupfer'],[18,'Messing'],[24,'Aluminium']];
@@ -4315,7 +4315,7 @@ const H1='45 min';
 const LEVELS=[
 {title:'Einstieg: Welches Metall?',tag:'Einstieg',sub:'Prüfauftrag',badge:'🧭 Auftrag geklärt',num:'✉️',hour:H1,short:'Einstieg',steps:[
  {type:'info',html:()=>person('<p>In der Werkstatt fehlt einem Metallstab das Etikett. Herr Brandt fragt, welches Metall am besten zur Probe passt. Ihr prüft, wie stark sich der Stab bei Wärme ausdehnt.</p>')+
- '<div class="task">Formuliert eure Messfrage in einem Satz. Notiert eine Vermutung auf Seite 1.</div><p class="tip">Die Personen sind erfunden.</p>'},
+ '<div class="task">Formuliert eure Messfrage in einem Satz. Kreuzt auf Seite 1 eure Vermutung an und begründet sie.</div><p class="tip">Die Personen sind erfunden.</p>'},
  {type:'kette',title:'Wie erreichen wir das Ziel?',
   ziel:'Der Werkstatt einen Werkstoff vorschlagen',bild:()=>SKIZZE.blatt(`<text x="36" y="17" font-size="7" font-weight="700" fill="#132033" stroke="none">Antwort</text><text x="36" y="34" font-size="8" fill="#132033" stroke="none">Metall? … %</text><path d="M66 44l6 6 12-12" stroke="#1b7a47"/>`,{zeilen:3,aria:'Antwort an den Kunden mit geprüftem Messwert'}),
   schritte:[{t:'Gefahren am Platz klären',fig:()=>SKIZZE('<path d="M60 10L106 82H14z" fill="#fde68a"/><path d="M60 34v24"/><circle cx="60" cy="69" r="3" fill="#132033"/>'),fach:'Laborfreigabe'},
