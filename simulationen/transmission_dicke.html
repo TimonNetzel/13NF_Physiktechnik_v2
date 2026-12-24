@@ -614,8 +614,27 @@ h1 + .rubrik-verweis,.rubrik-verweis{margin:.6rem 0 0;font-size:.95rem}
         </div>
       </div>
     </section>
+    <!-- sim-schreiben -->
+    <section id="schreiben" aria-labelledby="schreiben-titel">
+      <div class="heading"><h2 id="schreiben-titel">Zum Schluss: Schreibe wie in der Prüfung</h2></div>
+      <div class="card">
+        <p>In gleicher Zeit zählst du mit Platte 900 Impulse, ohne Platte 3300 Impulse und bei ausgeschalteter Röhre 100 Impulse. Ein Mitschüler berechnet die Transmission: $T = \frac{900}{3300} \approx 0{,}27$. Er sagt: „Die 100 Impulse Untergrund kann ich hier weglassen.“ Beurteile sein Vorgehen mit einer Rechnung. Schreibe am Ende dein Urteil.</p>
+        <p>Schreibe auf ein Blatt. Vergleiche danach.</p>
+        <p class="sa-hilfe" hidden><strong>Hilfe 1:</strong> Ziehe den Untergrund von beiden Zählungen ab und berechne $T$ noch einmal.</p><p class="sa-hilfe" hidden><strong>Hilfe 2:</strong> $T = \frac{900 - 100}{3300 - 100}$</p>
+        <div class="actions sa-knoepfe"><button class="button secondary" id="sa-hilfe-knopf" type="button">💡 Hilfe</button><button class="button" id="sa-vergleichen" type="button">Fertig: Vergleichen</button></div>
+        <div id="sa-loesung" hidden>
+          <h3 id="sa-titel2" tabindex="-1">Was hast du? Hake ab.</h3>
+          <p>Eigene Worte sind genauso richtig. Sei ehrlich zu dir.</p>
+          <ul class="sa-haken"><li><label><input type="checkbox"><span>Der Untergrund wird von beiden Zählungen abgezogen: 800 und 3200 Impulse.</span></label></li><li><label><input type="checkbox"><span>Mit Abzug ist $T = 0{,}25$.</span></label></li><li><label><input type="checkbox"><span>Ohne Abzug ist T zu groß, die Platte wirkt also zu dünn.</span></label></li><li><label><input type="checkbox"><span>Am Ende steht: Er darf den Untergrund nicht weglassen.</span></label></li></ul>
+          <details><summary>So kann deine Lösung aussehen</summary><ol><li>Ohne Untergrund gilt: $T = \frac{900 - 100}{3300 - 100} = \frac{800}{3200} = 0{,}25$</li><li>Sein Wert 0,27 ist fast ein Zehntel zu groß. Eine zu große Transmission ergibt eine zu kleine Dicke.</li><li>Er darf den Untergrund hier nicht weglassen.</li></ol></details>
+          <div class="actions sa-knoepfe"><button class="button" id="sa-speichern" type="button">Speichern</button></div>
+        </div>
+        <p id="sa-meldung" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+    <!-- /sim-schreiben -->
   </main>
-  <footer><div class="wrap">Begleitet Station 13.2-4 im Prüfungstrainer und Kapitel 4 im Halbjahr 13.2. Dein Protokoll bleibt nur in diesem Tab. Gespeichert wird nur der Haken im Prüfungstrainer.</div></footer>
+  <footer><div class="wrap">Begleitet Station 13.2-4 im Prüfungstrainer und Kapitel 4 im Halbjahr 13.2. Dein Stand bleibt nur in diesem Browser.</div></footer>
 
   <script>
     const einheit = {
@@ -1599,5 +1618,103 @@ h1 + .rubrik-verweis,.rubrik-verweis{margin:.6rem 0 0;font-size:.95rem}
       z.hidden = false;
     })();
   </script>
+<!-- sim-abschluss: eingesetzt von _werkzeuge/sim_abschluss.py, dort und hier ändern, nicht in der Simulation -->
+<style>
+  #schreiben ol, #schreiben ul { padding-left: 1.3rem; margin: .4rem 0; }
+  #schreiben .sa-haken { list-style: none; padding: 0; }
+  #schreiben .sa-haken label { display: flex; gap: .6rem; align-items: flex-start; padding: .55rem 0; cursor: pointer; }
+  #schreiben .sa-haken label > span { min-width: 0; }
+  #schreiben .sa-haken input { width: 22px; height: 22px; flex: none; margin: .1rem 0 0; }
+  #schreiben .sa-knoepfe, .sa-stand { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  #schreiben summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
+  .sa-stand { margin: 0 0 14px; }
+</style>
+<script>
+  /* Stand der Missionen merken, Haken für den Prüfungstrainer vergeben, Schreibaufgabe am Ende.
+     Voraussetzungen in der Seite: const erledigt = new Set() mit erledige(nr) oder geschafft(nr) und .missionen a[data-mission]
+     (beides optional), Quizergebnis als „4 von 5 Punkten“ in #ergebnis-liste. */
+  (function () {
+    var pfad = location.pathname.toLowerCase(), KEY = "sim-stand:" + pfad, FERTIG = "sim-fertig:" + pfad;
+    var menge = typeof erledigt !== "undefined" && erledigt instanceof Set ? erledigt : null;
+    var schaffe = typeof erledige === "function" ? erledige : typeof geschafft === "function" ? geschafft : null;
+    var links = document.querySelectorAll(".missionen a[data-mission]"), anzahl = menge && schaffe ? links.length : 0;
+    var noetig = Math.ceil(anzahl / 2), stand = {m: [], q: 0, von: 5, s: null};
+    try { stand = Object.assign(stand, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (fehler) { /* neuer Stand */ }
+    function merken() { try { localStorage.setItem(KEY, JSON.stringify(stand)); } catch (fehler) { /* ohne Speicher weiter */ } }
+    function neu(tag, text, klasse) { var e = document.createElement(tag); if (text) e.textContent = text; if (klasse) e.className = klasse; return e; }
+    function punkte() { return Math.round(stand.q * stand.von); }
+
+    /* Haken: alle Missionen, oder Quiz ab 60 % und die Hälfte der Missionen. Raten im Quiz reicht nicht. */
+    function reicht() {
+      if (anzahl && stand.m.length >= anzahl) return true;
+      return stand.q >= 0.6 && stand.m.length >= noetig;
+    }
+    function hatHaken() { try { return !!localStorage.getItem(FERTIG); } catch (fehler) { return false; } }
+    function haken() {
+      if (!reicht()) return;
+      try { localStorage.setItem(FERTIG, new Date().toISOString().slice(0, 10)); } catch (fehler) { /* ohne Speicher weiter */ }
+    }
+    function quizHinweis() {
+      var liste = document.querySelector("#ergebnis-liste, #result-list");
+      if (!liste) return;
+      var m = liste.children.length === 1 && liste.textContent.trim().match(/^(\d+) von (\d+)/);
+      if (m) { stand.von = +m[2]; stand.q = Math.max(stand.q || 0, m[1] / m[2]); merken(); haken(); }
+      var p = document.getElementById("sa-haken-hinweis") || liste.insertAdjacentElement("afterend", neu("p"));
+      p.id = "sa-haken-hinweis";
+      p.setAttribute("role", "status");
+      p.hidden = !m;
+      p.textContent = reicht() || hatHaken() ? "✅ Im Prüfungstrainer hat diese Simulation jetzt einen Haken."
+        : "Noch kein Haken im Prüfungstrainer. Du brauchst " + Math.ceil(0.6 * stand.von) + " von " + stand.von + " Punkten im Quiz" + (anzahl ? " und " + noetig + " Missionen" : "") +
+          ". Bisher hast du " + punkte() + (punkte() === 1 ? " Punkt" : " Punkte") + (anzahl ? " und " + stand.m.length + (stand.m.length === 1 ? " Mission" : " Missionen") : "") + ".";
+    }
+    window.simulationGeschafft = function () { haken(); setTimeout(quizHinweis, 0); };
+
+    if (anzahl) {
+      var alte = stand.m.filter(function (nr, i, l) { return Number.isInteger(nr) && nr >= 1 && nr <= anzahl && l.indexOf(nr) === i; }).sort(function (a, b) { return a - b; });
+      stand.m = alte.slice();
+      menge.add = function (nr) {
+        Set.prototype.add.call(this, nr);
+        if (stand.m.indexOf(nr) < 0) { stand.m.push(nr); merken(); haken(); }
+        return this;
+      };
+      alte.forEach(function (nr) { try { schaffe(nr); } catch (fehler) { console.error(fehler); } });
+      if (alte.length) {
+        var offen = Array.from(links).map(function (a) { return +a.dataset.mission; }).filter(function (nr) { return alte.indexOf(nr) < 0; })[0];
+        var box = neu("div", "", "card sa-stand"), t = neu("p", "Willkommen zurück. " + (offen ? "Geschafft: " + (alte.length === 1 ? "Mission " : "Missionen ") + alte.join(", ") + ". Messwerte sind nicht gespeichert, miss sie bei Bedarf neu." : "Du hast alle Missionen geschafft."));
+        box.id = "sa-stand";
+        t.style.margin = "0";
+        box.append(t);
+        if (offen) {
+          var w = neu("button", "Weiter mit Mission " + offen, "button");
+          w.type = "button";
+          w.addEventListener("click", function () { document.querySelector('.missionen a[data-mission="' + offen + '"]').click(); });
+          box.append(w);
+        }
+        var n = neu("button", "Neu anfangen", "button secondary");
+        n.type = "button";
+        n.addEventListener("click", function () { stand.m = []; merken(); location.hash = ""; location.reload(); });
+        box.append(n);
+        document.querySelector("main").prepend(box);
+      }
+    }
+
+    var sa = document.getElementById("schreiben");
+    if (!sa) return;
+    var hilfen = Array.from(sa.querySelectorAll(".sa-hilfe")), kn = sa.querySelector("#sa-hilfe-knopf"), loes = sa.querySelector("#sa-loesung"), kaestchen = Array.from(sa.querySelectorAll(".sa-haken input"));
+    var meldung = sa.querySelector("#sa-meldung");
+    function hilfeText() { var i = hilfen.filter(function (h) { return h.hidden; }).length; kn.hidden = !i; kn.textContent = "💡 Hilfe " + (hilfen.length - i + 1) + " von " + hilfen.length; }
+    kn.addEventListener("click", function () { hilfen.filter(function (h) { return h.hidden; })[0].hidden = false; hilfeText(); });
+    sa.querySelector("#sa-vergleichen").addEventListener("click", function () { loes.hidden = false; kn.hidden = true; this.hidden = true; sa.querySelector("#sa-titel2").focus(); });
+    sa.querySelector("#sa-speichern").addEventListener("click", function () {
+      var p = kaestchen.filter(function (k) { return k.checked; }).length;
+      stand.s = {p: Math.max(p, stand.s ? stand.s.p : 0), von: kaestchen.length};
+      merken();
+      meldung.textContent = p + " von " + kaestchen.length + " Punkten. " + (p === kaestchen.length ? "Alles da. Stark!" : "Ergänze auf deinem Blatt, was noch fehlt.");
+    });
+    if (stand.s) meldung.textContent = "Dein bestes Ergebnis: " + stand.s.p + " von " + stand.s.von + " Punkten.";
+    hilfeText();
+  })();
+</script>
+<!-- /sim-abschluss -->
 </body>
 </html>
