@@ -65,7 +65,7 @@ var LKZ=(function(){
   return {norm:norm,hash:hash,naCode:naCode,naHash:naHash,naStimmt:naStimmt,stimmt:stimmt,angemeldet:angemeldet,merken:merken,abmelden:abmelden,gemerkt:gemerkt};
 })();
 </script>
-  <script>var SEITEN_VERSION = "42244948006e";</script>
+  <script>var SEITEN_VERSION = "72a9034d34b2";</script>
 
   <!-- Alles Weitere erzeugt _werkzeuge/index_bauen.py. Bitte nicht von Hand ändern. -->
   <style>
@@ -322,6 +322,14 @@ body.beamer .beamer-aus { display: inline-flex; position: fixed; top: 16px; righ
         <p>Fit für die Abschlussprüfung: kurze Runden aus allen Halbjahren, Punkte sammeln und Abzeichen holen.</p>
       </div>
       <div class="lerncoach-knoepfe" id="training-knoepfe"></div>
+    </section>
+
+    <section class="lerncoach-box" id="lernkarte" aria-labelledby="lernkarte-titel" hidden>
+      <div>
+        <h2 id="lernkarte-titel">3D-Lernkarte</h2>
+        <p id="lernkarte-text">Geräte in 3D ausprobieren und die Merksätze mit Karten zum Umdrehen lernen.</p>
+      </div>
+      <div class="lerncoach-knoepfe" id="lernkarte-knoepfe"></div>
     </section>
 
     <section class="lerncoach-box" id="funktionslabor" aria-labelledby="funktionslabor-titel" hidden>
@@ -1015,6 +1023,10 @@ body.beamer .beamer-aus { display: inline-flex; position: fixed; top: 16px; righ
  "training": {
   "html": "training/index.html"
  },
+ "lernkarte": {
+  "html": "lernkarte/index.html",
+  "text": "Röntgenstrahlung für die Prüfung: fünf Geräte in 3D ausprobieren und 30 Karten zum Umdrehen lernen."
+ },
  "lerncoach": {
   "html": "lerncoach/index.html",
   "hintergrund": "lerncoach/hintergrund.html"
@@ -1142,6 +1154,7 @@ body.beamer .beamer-aus { display: inline-flex; position: fixed; top: 16px; righ
     var sprung = [];
     if (aktuell) sprung.push('<a href="#aktuell">Diese Etappe</a>');
     if (d.training) sprung.push('<a href="#training">Prüfungstrainer</a>');
+    if (d.lernkarte) sprung.push('<a href="#lernkarte">3D-Lernkarte</a>');
     if (d.funktionslabor) sprung.push('<a href="#funktionslabor">' + esc(d.funktionslabor.titel || "Funktionslabor") + '</a>');
     if (d.lerncoach) sprung.push('<a href="#lerncoach">Lerncoach</a>');
     if (d.rechner) sprung.push('<a href="#rechner">Rechnerpass</a>');
@@ -1164,6 +1177,12 @@ body.beamer .beamer-aus { display: inline-flex; position: fixed; top: 16px; righ
     if (d.training) {
       document.getElementById("training-knoepfe").innerHTML = '<a class="haupt" href="' + esc(d.training.html) + '">Prüfungstrainer öffnen</a>';
       document.getElementById("training").hidden = false;
+    }
+
+    if (d.lernkarte) {
+      if (d.lernkarte.text) document.getElementById("lernkarte-text").textContent = d.lernkarte.text;
+      document.getElementById("lernkarte-knoepfe").innerHTML = '<a class="haupt" href="' + esc(d.lernkarte.html) + '">3D-Lernkarte öffnen</a>';
+      document.getElementById("lernkarte").hidden = false;
     }
 
     if (d.funktionslabor) {
