@@ -65,7 +65,7 @@ var LKZ=(function(){
   return {norm:norm,hash:hash,naCode:naCode,naHash:naHash,naStimmt:naStimmt,stimmt:stimmt,angemeldet:angemeldet,merken:merken,abmelden:abmelden,gemerkt:gemerkt};
 })();
 </script>
-  <script>var SEITEN_VERSION = "a60cf88f1adc";</script>
+  <script>var SEITEN_VERSION = "c75fc413d624";</script>
 
   <!-- Alles Weitere erzeugt _werkzeuge/index_bauen.py. Bitte nicht von Hand ändern. -->
   <style>
@@ -193,6 +193,14 @@ h2 { margin: 0 0 4px; font-size: 1.45rem; letter-spacing: -.02em; }
 .mat--sol .mat-haupt > svg { flex: none; }
 .badge.sol { color: #b45309; background: #fdf0e1; }
 @media (prefers-color-scheme: dark) { .mat--sol { --farbe: #f5b26b; --bg: #3a2a17; } .badge.sol { color: #f5b26b; background: #3a2a17; } }
+/* Oben in „Diese Etappe“: derselbe orange Knopf wie in der App */
+.aktuell .mat--sol { --farbe: #fff; --bg: #c2410c; }
+.aktuell .mat--sol .mat-haupt { min-height: 68px; font-size: 1.15rem; padding: 10px 16px; gap: 14px; }
+.aktuell .mat--sol small { color: #fff; font-size: .88rem; }
+.aktuell .mat--sol .mat-neben { border-left-color: rgba(255, 255, 255, .45); }
+.sol-satz { margin: 0 0 10px; font-size: 1.05rem; font-weight: 600; }
+.sol-dazu { margin: 16px 0 8px; color: var(--leise); font-size: .92rem; font-weight: 600; }
+.woche .sol-dazu { margin: 10px 0 0; font-size: .82rem; }
 .mat a { text-decoration: none; color: var(--farbe); font-weight: 650; }
 .mat-haupt { flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 11px; }
 .mat-haupt span { min-width: 0; }
@@ -453,7 +461,7 @@ body.beamer .beamer-aus { display: inline-flex; position: fixed; top: 16px; righ
  "klasse": "13NF",
  "fach": "Physiktechnik",
  "schuljahr": "2026/27",
- "erzeugt": "2026-12-20",
+ "erzeugt": "2026-12-22",
  "wochen": [
   {
    "nr": 1,
@@ -1041,14 +1049,17 @@ body.beamer .beamer-aus { display: inline-flex; position: fixed; top: 16px; righ
         return '<span class="mat mat--fehlt">' + icon(art) + NAME[art] + " folgt</span>";
       });
       (w.extra || []).forEach(function (e) { teile.push(knopf("extra", e, e.titel, "")); });
-      // SOL der Etappe (woche-NN/sol/): breites Band mit Link zur App und zum leeren Lernblatt.
-      if (w.sol) {
-        teile.push('<div class="mat mat--sol"><a class="mat-haupt" href="' + esc(w.sol.html) + '">' + icon("sol") +
-          "<span>SOL: Selbst lernen in 3 Stunden<small>" + (w.sol.situation ? esc(w.sol.situation) + ", " : "") +
-          "Stunde 1 Entdecken, 2 Üben, 3 Anwenden</small></span></a>" +
-          (w.sol.lernblatt ? '<a class="mat-neben" href="' + esc(w.sol.lernblatt) + '" target="_blank" rel="noopener" aria-label="Leeres Lernblatt als PDF">Lernblatt</a>' : "") + "</div>");
-      }
-      return '<div class="materialien">' + teile.join("") + "</div>";
+      var rest = teile.join("");
+      if (!w.sol) return '<div class="materialien">' + rest + "</div>";
+      // Etappe mit SOL (woche-NN/sol/): zuerst das SOL mit Link zur App und zum leeren Lernblatt, alles andere darunter.
+      // Die Situation steht nur im Knopf, wenn die Etappe selbst anders heißt.
+      var situation = w.sol.situation && w.sol.situation !== w.thema ? esc(w.sol.situation) + (/[.!?]$/.test(w.sol.situation) ? " " : ". ") : "";
+      return '<div class="etappe-sol">' + (gross ? '<p class="sol-satz">In dieser Etappe arbeitet ihr mit dem SOL.</p>' : "") +
+        '<div class="materialien"><div class="mat mat--sol"><a class="mat-haupt" href="' + esc(w.sol.html) + '">' + icon("sol") +
+        "<span>SOL öffnen<small>" + situation +
+        (w.sol.stunden === 2 ? "Zwei Stunden: Entdecken, Üben und anwenden" : "Drei Stunden: Entdecken, Üben, Anwenden") + "</small></span></a>" +
+        (w.sol.lernblatt ? '<a class="mat-neben" href="' + esc(w.sol.lernblatt) + '" target="_blank" rel="noopener" aria-label="Leeres Lernblatt als PDF">Lernblatt</a>' : "") + "</div></div>" +
+        (rest ? '<p class="sol-dazu">Außerdem zu dieser Etappe</p><div class="materialien">' + rest + "</div>" : "") + "</div>";
     }
 
     // Grundeinstellung der aktuellen Etappe steht oben im <head>. Gibt es dafür
@@ -1210,7 +1221,7 @@ body.beamer .beamer-aus { display: inline-flex; position: fixed; top: 16px; righ
       liste.querySelectorAll(".woche").forEach(function (k) {
         var ist = Number(k.dataset.nr) === w.nr;
         k.classList.toggle("ist-aktuell", ist);
-        var badge = k.querySelector(".badge");
+        var badge = k.querySelector(".badge:not(.sol)");
         if (ist && !badge) {
           var neuBadge = document.createElement("span");
           neuBadge.className = "badge";
