@@ -79,7 +79,8 @@ h2{font-size:1.25rem;margin:1.4rem 0 .6rem}
 .welt .unten{font-size:.85rem;margin-top:4px;opacity:.95}
 .welt.zu{background:var(--flaeche-2);color:var(--leise);border:2px dashed var(--linie-stark);box-shadow:none;cursor:default}
 /* Stationen */
-.station{display:flex;flex-direction:column;gap:8px}
+.station{display:flex;flex-direction:column;gap:8px;scroll-margin-top:12px}
+.station.ziel{outline:3px solid var(--akzent);outline-offset:2px}
 .station .oben{display:flex;gap:12px;align-items:flex-start}
 .station .sym{font-size:1.8rem;line-height:1}
 .station h3{margin:0;font-size:1.1rem}
@@ -705,6 +706,17 @@ function ansichtWelt(id) {
   h += '<section class="karte" style="border:3px solid ' + w.farbe + '"><h2 style="margin-top:0">👾 Bossrunde' + (S.boss[w.id] ? " (besiegt 👑)" : "") + "</h2><p>8 gemischte Aufgaben aus der ganzen " + (w.istWerkzeug ? "Werkzeugkiste" : "Welt") + ". Schaffst du 6 davon, gehört die Krone dir.</p>" +
     '<button class="knopf haupt breit" type="button" data-akt="boss" data-id="' + esc(w.id) + '">Boss herausfordern</button></section>';
   zeige(h);
+}
+/* Direkt zu einer Station (Link aus der 3D-Lernkarte, #/station/11.2-3): ihre Welt öffnen, hinrollen und den Kasten umranden */
+function ansichtStation(id) {
+  var s = Object.prototype.hasOwnProperty.call(STAT, id) ? STAT[id] : null;
+  if (!s) { ansichtStart(); return; }
+  ansichtWelt(s.welt.id);
+  var t = document.getElementById("st-" + id), k = t.closest(".station");
+  k.classList.add("ziel");
+  t.tabIndex = -1;
+  t.focus({preventScroll: true});
+  k.scrollIntoView({block: "start"});
 }
 
 /* ---------- Runde ---------- */
@@ -1805,6 +1817,8 @@ function route() {
   if (h === "#/runde") { if (R) aufgabeZeigen(); else { history.replaceState(null, "", "#/"); ansichtStart(); } return; }
   var m = h.match(/^#\/welt\/(.+)$/);
   if (m) { ansichtWelt(decodeURIComponent(m[1])); return; }
+  m = h.match(/^#\/station\/(.+)$/);
+  if (m) { ansichtStation(decodeURIComponent(m[1])); return; }
   m = h.match(/^#\/schreiben\/(.+)$/);
   if (m) { schreibStarten(decodeURIComponent(m[1])); return; }
   m = h.match(/^#\/zeichnen\/(.+)$/);
