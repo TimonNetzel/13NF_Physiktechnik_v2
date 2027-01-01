@@ -1172,7 +1172,7 @@ function renderHome(){
   $('#tTitle').textContent=CONFIG.title;$('#dots').innerHTML='';updPts();
   const N=LEVELS.length,nDone=LEVELS.filter((l,i)=>state.done[i]).length,nextI=nextOpen(),ri=rankIdx();
   const PLN=FREE()?myPlan():[],firstMod=LEVELS.findIndex(x=>x.mod),planSi=FREE()?(LEVELS[einIdx()].steps.findIndex(s=>s.type==='plan')):-1;
-  const grp=i=>{const L=LEVELS[i];if(!FREE())return L.hour;
+  const grp=i=>{const L=LEVELS[i];if(!FREE())return L.hour||L.roadH||'';   // Exit-Ticket und freiwillige Wiederholung haben keine Stunde
     if(L.mod){const m=modInfo(L.mod),k=PLN.indexOf(L.mod),miss=modMissing(L.mod);return `${state.done[einIdx()]?'Dein Plan · '+(k+1)+'. ':'Modul · '}${(m.emoji||'')+' '}${m.name}${miss.length?' · braucht '+miss.map(n=>modInfo(n).name).join(', '):''}`}
     return i<firstMod?'Start · gemeinsam':'Abschluss · gemeinsam'};
   let hours='';let lastH=null;
