@@ -1,6 +1,7 @@
 kurs.json
 materialien/*
 !materialien/antwortbogen_anleitung.html
+!materialien/roentgen_arbeitsblaetter.pdf
 nachklausuren/
 applet*.html
 vorlage.html
